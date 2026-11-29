@@ -550,7 +550,7 @@ const LEVELS = [
     }
     for (let x = 0; x <= 106; x += 2) line.push([x, +cy(x).toFixed(2)]);
     return {
-      id: 'gpu-slalom', name: 'Wavy Road', preset: 'gse-tow-gpu', mode: 'gse-tow', W: 125, H: 60, view: 42,
+      id: 'gpu-slalom', name: 'Wavy Road', preset: 'gse-tow-gpu', mode: 'gse-tow', W: 125, H: 60, view: 42, camRot: 90 * DEG,
       text: 'Tow the ground power unit (GPU) through the winding cone route and park it in the GPU bay at the far end.',
       tips: ['The GPU cuts inside your path on every bend, so keep your tractor towards the outside cones.', 'Ease off before each bend; the cones are close together.', 'Stop with the GPU inside the green outline in the bay.'],
       tug: 'bag', links: [LINKS.gpu()], start: { x: 4, y: y0, th: 0 },
@@ -589,11 +589,40 @@ const LEVELS = [
   (() => {
     const y0 = 60, w = wavyRoute({ y0, A: 8, x0: 50, x1: 210, half: 20, from: 44, to: 214, lineTo: 232, gap: 8 });
     return {
-      id: 'wavy-road-ac-tow', name: 'Wavy Road (Aircraft towing)', preset: 'ac-towbar-bj', mode: 'ac-towbar', W: 260, H: 120, view: 55, zoom: 0.64,
+      id: 'wavy-road-ac-tow', name: 'Wavy Road (Aircraft towing)', preset: 'ac-towbar-bj', mode: 'ac-towbar', W: 260, H: 120, view: 55, camRot: 90 * DEG, zoom: 0.64,
       text: 'Tow the business jet with a towbar, nose first, through the long winding route marked by cones, and onto the stand at the far end.',
       tips: ['The jet\u2019s wings and tail cut inside your path on every bend, so keep the tug towards the outside of the turn.', 'Watch both gauges: towbar angle and the 82\u00B0 shear pin.', 'Keep the jet\u2019s nose wheel near the yellow line and the wingtips inside the cones.', 'Stop with the jet inside the green outline, short of the blast fence.'],
       tug: 'towbar', links: [LINKS.towbar(4.5), LINKS.ac('bj', 82)], start: { x: 40, y: y0, th: 0 },
       target: { x: 220, y: y0, th: 0, tol: 1.8, atol: 6 }, speed: { fwd: 3.6, rev: 1.32, acc: 0.5 }, steerRate: 0.96, par: 100,
+      obs: [...w.cones,
+        { t: 'wall', x: 252, y: y0, w: 1.5, h: 44 },                                            // blast fence beyond the stand
+        R(130, 10, 70, 12, { label: 'CARGO TERMINAL' }), R(130, 110, 70, 12, { label: 'MAINTENANCE' }),
+        { t: 'ac', m: 'bj', x: 220, y: 18, th: 0, liv: '#bf8700' }, { t: 'ac', m: 'bj', x: 220, y: 102, th: 0, liv: '#8250df' }],
+      lines: [{ pts: w.line }]
+    };
+  })(),
+  {
+    id: 'hangar-exit-tbl', name: 'Hangar Exit (Lektro)', preset: 'ac-tbl-nb', mode: 'ac-tbl', W: 200, H: 125, view: 82,
+    text: 'Tow a narrowbody out of the maintenance hangar with the towbarless (Lektro) tug and park it nose-in on stand 12.',
+    tips: ['The nose wheel sits in the cradle, so the aircraft follows the tug closely. Watch the nose-steer gauge.', 'The Lektro turns less sharply than a towbar tug, so start the turn early.', 'Wingtips swing far outside your tug. Watch the parked aircraft.', 'Aircraft are heavy, so brake early.'],
+    tug: 'tbl', links: [LINKS.ac('nb', 65)], start: { x: 26, y: 85, th: 0 },
+    target: { x: 135, y: 40, th: -90 * DEG, tol: 2.0, atol: 6 }, speed: { fwd: 4, rev: 1.5, acc: 0.8 }, par: 110,
+    deco: [{ t: 'floor', x0: 0, y0: 55, x1: 45, y1: 115 }],
+    obs: [{ t: 'wall', x: 22.5, y: 55, w: 45, h: 2 }, { t: 'wall', x: 22.5, y: 115, w: 45, h: 2 }, { t: 'wall', x: 1, y: 85, w: 2, h: 60 },
+      R(150, 6, 100, 12, { label: 'PIER B' }), { t: 'ac', m: 'nb', x: 90, y: 40, th: -90 * DEG, liv: '#d1242f' }, { t: 'ac', m: 'nb', x: 178, y: 40, th: -90 * DEG, liv: '#8250df' },
+      { t: 'cone', x: 62, y: 66 }, { t: 'cone', x: 62, y: 104 }, { t: 'gse', x: 72, y: 112, w: 6, h: 3, color: '#4d7ea8' }, { t: 'gse', x: 160, y: 90, w: 7, h: 3, color: '#4d7ea8' }],
+    // guide line: the same nose-wheel path as Hangar Exit
+    lines: [{ pts: [[38.6, 85], [115, 85], ...arc(115, 65, 20, Math.PI / 2, 0), [135, 27.4]] }, { pts: [[90, 18], [90, 75]] }, { pts: [[178, 18], [178, 75]] }]
+  },
+  // Wavy Road (Lektro towing): the same route, towing the business jet with the towbarless tug through a long winding cone route and onto its stand
+  (() => {
+    const y0 = 60, w = wavyRoute({ y0, A: 8, x0: 50, x1: 210, half: 20, from: 44, to: 214, lineTo: 232, gap: 8 });
+    return {
+      id: 'wavy-road-ac-tow-tbl', name: 'Wavy Road (Lektro towing)', preset: 'ac-tbl-bj', mode: 'ac-tbl', W: 260, H: 120, view: 55, camRot: 90 * DEG, zoom: 0.64,
+      text: 'Tow the business jet with the towbarless (Lektro) tug, nose first, through the long winding route marked by cones, and onto the stand at the far end.',
+      tips: ['The jet\u2019s wings and tail cut inside your path on every bend, so keep the tug towards the outside of the turn.', 'The nose wheel sits in the cradle. Watch the nose-steer gauge, and start each turn early: the Lektro turns less sharply.', 'Keep the jet\u2019s nose wheel near the yellow line and the wingtips inside the cones.', 'Stop with the jet inside the green outline, short of the blast fence.'],
+      tug: 'tbl', links: [LINKS.ac('bj', 65)], start: { x: 40, y: y0, th: 0 },
+      target: { x: 220, y: y0, th: 0, tol: 1.8, atol: 6 }, speed: { fwd: 3.36, rev: 1.32, acc: 0.5 }, steerRate: 0.96, par: 100,
       obs: [...w.cones,
         { t: 'wall', x: 252, y: y0, w: 1.5, h: 44 },                                            // blast fence beyond the stand
         R(130, 10, 70, 12, { label: 'CARGO TERMINAL' }), R(130, 110, 70, 12, { label: 'MAINTENANCE' }),
@@ -633,7 +662,7 @@ const LEVELS = [
   (() => {
     const y0 = 60, w = wavyRoute({ y0, A: 8, x0: 50, x1: 210, half: 20, from: 44, to: 214, lineTo: 216, gap: 8 });
     return {
-      id: 'wavy-road-ac-push', name: 'Wavy Road (Aircraft pushback)', preset: 'ac-push-towbar-bj', mode: 'ac-push-towbar', W: 260, H: 120, view: 55, zoom: 0.64,
+      id: 'wavy-road-ac-push', name: 'Wavy Road (Aircraft pushback)', preset: 'ac-push-towbar-bj', mode: 'ac-push-towbar', W: 260, H: 120, view: 55, camRot: 90 * DEG, zoom: 0.64,
       text: 'Push the business jet back with a towbar, tail first, through the long winding route marked by cones, and onto the stand at the far end.',
       tips: ['You\u2019re facing the aircraft. Drive forward (\u25B2) to push it back.', 'To swing the tail one way, steer the tug the other way. Start each turn early; the jet reacts slowly.', 'Watch both gauges: towbar angle and the 82\u00B0 shear pin.', 'Keep the jet\u2019s nose wheel near the yellow line and the wingtips inside the cones.'],
       tug: 'heavyPush', links: [LINKS.towbar(4.5), LINKS.ac('bj', 82)], start: { x: 40, y: y0, th: 180 * DEG },
@@ -678,7 +707,7 @@ const LEVELS = [
   (() => {
     const y0 = 60, w = wavyRoute({ y0, A: 8, x0: 50, x1: 210, half: 20, from: 44, to: 214, lineTo: 216, gap: 8 });
     return {
-      id: 'wavy-road-ac-push-tbl', name: 'Wavy Road (Lektro)', preset: 'ac-push-tbl-bj', mode: 'ac-push-tbl', W: 260, H: 120, view: 55, zoom: 0.64,
+      id: 'wavy-road-ac-push-tbl', name: 'Wavy Road (Lektro)', preset: 'ac-push-tbl-bj', mode: 'ac-push-tbl', W: 260, H: 120, view: 55, camRot: 90 * DEG, zoom: 0.64,
       text: 'Push the business jet back with the towbarless tug, tail first, through the long winding route marked by cones, and onto the stand at the far end.',
       tips: ['You\u2019re facing the aircraft. Drive forward (\u25B2) to push it back.', 'The nose wheel is held in the cradle, so the jet reacts faster than on a towbar. Watch the nose-steer gauge.', 'To swing the tail one way, steer the tug the other way, and start each turn early.', 'Keep the jet\u2019s nose wheel near the yellow line and the wingtips inside the cones.'],
       tug: 'tblPush', links: [LINKS.ac('bj', 65)], start: { x: 40, y: y0, th: 180 * DEG },
@@ -706,7 +735,7 @@ const LEVELS = [
   (() => {
     const y0 = 30, w = wavyRoute({ y0, A: 5, x0: 26, x1: 96, half: 4.2, from: 22, to: 99, lineTo: 108 });
     return {
-      id: 'wavy-road-gpu-push', name: 'Wavy Road (GPU pushback)', preset: 'gse-push-gpu', mode: 'gse-push', W: 125, H: 60, view: 42,
+      id: 'wavy-road-gpu-push', name: 'Wavy Road (GPU pushback)', preset: 'gse-push-gpu', mode: 'gse-push', W: 125, H: 60, view: 42, camRot: 90 * DEG,
       text: 'Push the ground power unit (GPU) through the winding cone route and into the bay at the far end. Its drawbar is hooked to the front of your tractor.',
       tips: ['You\u2019re facing the GPU. Drive forward (\u25B2) to push it, reverse (\u25BC) to pull it.', 'To swing the GPU one way, steer your tractor the other way, and start each turn early.', 'Keep the GPU on the yellow line all the way into the bay.'],
       tug: 'bagPush', links: [LINKS.gpu()], start: { x: 18, y: y0, th: 180 * DEG },
@@ -722,7 +751,7 @@ const LEVELS = [
   (() => {
     const y0 = 30, w = wavyRoute({ y0, A: 5, x0: 26, x1: 96, half: 4.6, from: 22, to: 99, lineTo: 107.5 });
     return {
-      id: 'wavy-road-acu-push', name: 'Wavy Road (ACU pushback)', preset: 'gse-push-asu', mode: 'gse-push', W: 125, H: 60, view: 42,
+      id: 'wavy-road-acu-push', name: 'Wavy Road (ACU pushback)', preset: 'gse-push-asu', mode: 'gse-push', W: 125, H: 60, view: 42, camRot: 90 * DEG,
       text: 'Push the air conditioning unit (ACU) through the winding cone route and into the bay at the far end. It is bigger and heavier than the GPU.',
       tips: ['Drive forward (\u25B2) to push the ACU, reverse (\u25BC) to pull it.', 'To swing the ACU one way, steer your tractor the other way, and start each turn early.', 'The ACU is wide, so stay in the middle of the cones.'],
       tug: 'bagPush', links: [LINKS.asu()], start: { x: 18, y: y0, th: 180 * DEG },
@@ -978,6 +1007,7 @@ function buildLevel(L, keep) {
   G.t = 0; G.hold = 0; G.result = null; G.worst = 0; G.wj = null; G.align = null;
   updateChain();
   if (!keep) { G.zoomMul = L.zoom || 1; const f = tugCentre(); G.cam.x = f.x; G.cam.y = f.y; }
+  if (!keep && G.state !== 'editor') G.camRot = L.camRot || 0;   // each level starts at its own camera angle (Q/E still turn it)
 }
 
 /* ---------- input ---------- */
