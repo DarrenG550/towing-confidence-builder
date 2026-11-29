@@ -222,7 +222,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
 .harr{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#1b242d;color:var(--y);display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 3px 10px rgba(0,0,0,.35);transition:opacity .15s,border-color .15s}
 .harr:hover:not(:disabled){border-color:var(--y)}.harr:disabled{opacity:.25;cursor:default}.harr svg{width:20px;height:20px}
 @media (max-height:520px){#ovLevels .card.sl{padding:10px 14px}.sltitle{font-size:28px}.slpager{margin-top:6px}.slpage{padding:8px 10px 10px}.sgrid{grid-template-columns:repeat(auto-fit,112px);gap:6px 14px;min-height:0}.slv .tacts{height:24px}.slv .frame{width:76px;height:76px;border-radius:18px;padding:5px}.slv .face{border-radius:13px}.slv .lab{font-size:23px}.slv .lock{width:28px;height:33px}.slv .sst{height:32px}.slv .snm{margin-top:9px;font-size:12px}.sdots{margin-top:6px}#ovLevels .btns{margin-top:8px}}
-@media (max-width:560px){.slhead{grid-template-columns:1fr auto}.sltitle{grid-column:1;font-size:26px;white-space:nowrap}.slpager{gap:6px}.harr{width:36px;height:36px}.slpage{padding:10px 8px 12px}.slinfo{flex-direction:column;gap:2px}.sgrid{grid-template-columns:repeat(auto-fit,90px);gap:10px 14px}.slv .frame{width:84px;height:84px}.slv .lab{font-size:26px}}
+@media (max-width:560px){.slhead{grid-template-columns:1fr auto}.sltitle{grid-column:1/-1;justify-self:center;font-size:26px;white-space:nowrap}.slpager{gap:6px}.harr{width:36px;height:36px}.slpage{padding:10px 8px 12px}.slinfo{flex-direction:column;gap:2px}.sgrid{grid-template-columns:repeat(auto-fit,90px);gap:10px 14px}.slv .frame{width:84px;height:84px}.slv .lab{font-size:26px}}
 </style>
 </head>
 <body>
@@ -316,7 +316,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
 
 <div class="ov hidden" id="ovLevels">
   <div class="card wide sl">
-    <div class="slhead"><div class="sltitle" role="heading" aria-level="2">Select level</div><button class="btn" id="bEditor">Level editor</button></div>
+    <div class="slhead"><div class="sltitle" role="heading" aria-level="2">Select level</div><button class="btn hidden" id="bEditor">Level editor</button></div>
     <div class="slpager">
       <button class="harr" id="pgPrev" type="button" aria-label="Previous page" title="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="slpage" aria-live="polite">
@@ -326,8 +326,8 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
       <button class="harr" id="pgNext" type="button" aria-label="Next page" title="Next page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="sdots" id="pgDots"></div>
-    <div class="btns"><button class="btn g" id="bBackMenu">Back</button></div>
-    <button class="link" id="bUnlock">Unlock all campaign levels (prototype testing)</button>
+    <div class="btns"><button class="btn g" id="bBackMenu">Back to Main Menu</button></div>
+    <button class="link hidden" id="bUnlock">Unlock all campaign levels (prototype testing)</button>
   </div>
 </div>
 
@@ -1589,8 +1589,9 @@ const groupOfMode = mode => GROUPS.find(g => g.modes.includes(mode)) || GROUPS[0
 function groupLevels(g) { return LEVELS.map((L, i) => ({ L, i })).filter(x => groupOfMode(x.L.mode) === g).map((x, k) => ({ ...x, n: k + 1 })); }
 function levelPos(i) { const g = groupOfMode(LEVELS[i].mode); return { g, n: groupLevels(g).find(x => x.i === i).n }; }
 // Unlocked if first in its group, the previous level in the group has been completed, unlock-all is on, or it was unlocked under the old linear progress.
+const ALL_UNLOCKED = true;   // every campaign level is open from the start; set to false to unlock in order again
 function isUnlocked(i) {
-  if (save.all || (save.stars[i] || 0) > 0 || (save.unlockedIds || []).includes(LEVELS[i].id)) return true;
+  if (ALL_UNLOCKED || save.all || (save.stars[i] || 0) > 0 || (save.unlockedIds || []).includes(LEVELS[i].id)) return true;
   const list = groupLevels(groupOfMode(LEVELS[i].mode)), k = list.findIndex(x => x.i === i);
   return k === 0 || (save.stars[list[k - 1].i] || 0) > 0;
 }
