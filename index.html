@@ -288,7 +288,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
 
 <div id="ed" class="hidden">
   <div id="edTop">
-    <button class="ib" id="eMenu" title="Editor menu: open, import, export, publish">☰</button>
+    <button class="ib" id="eMenu" title="Level Creator menu: open, import, export, publish">☰</button>
     <input id="eName" class="ename" maxlength="60" aria-label="Level name">
     <button class="ib" id="eSet" title="Level settings">⚙</button>
     <button class="ib" id="eUndo" title="Undo (Ctrl+Z)">↶</button>
@@ -309,14 +309,14 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
     <div class="mtag">Ramp towing simulator · prototype</div>
   </div>
   <div class="mbottom">
-    <div class="mbtns"><button class="btn mbig" id="bPlay">Play</button><button class="btn g mbig" id="bMenuEditor">Level editor</button><button class="btn g mbig" id="bMenuBoard">Leaderboard</button><button class="btn g mbig" id="bMenuControls">Controls</button></div>
+    <div class="mbtns"><button class="btn mbig" id="bPlay">Play</button><button class="btn g mbig" id="bMenuEditor">Level Creator</button><button class="btn g mbig" id="bMenuBoard">Leaderboard</button><button class="btn g mbig" id="bMenuControls">Controls</button></div>
     <div class="mdisc">This is a work of fiction. Any resemblance to actual persons, living or dead, organisations or events is purely coincidental.</div>
   </div>
 </div>
 
 <div class="ov hidden" id="ovLevels">
   <div class="card wide sl">
-    <div class="slhead"><div class="sltitle" role="heading" aria-level="2">Select level</div><button class="btn hidden" id="bEditor">Level editor</button></div>
+    <div class="slhead"><div class="sltitle" role="heading" aria-level="2">Select level</div><button class="btn hidden" id="bEditor">Level Creator</button></div>
     <div class="slpager">
       <button class="harr" id="pgPrev" type="button" aria-label="Previous page" title="Previous page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="slpage" aria-live="polite">
@@ -380,14 +380,14 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
 
 <div class="ov hidden" id="ovEdMenu">
   <div class="card wide">
-    <h2>Level editor</h2>
+    <h2>Level Creator</h2>
     <div class="sub" id="mStore" style="margin:0"></div>
     <div class="menu-grid">
       <button class="btn g" id="mNew">New level</button>
       <button class="btn g" id="mCheck">Check level</button>
       <button class="btn g" id="mExport">Download .json</button>
       <button class="btn g" id="mCopy">Copy JSON</button>
-      <button class="btn red" id="mExit">Exit editor</button>
+      <button class="btn red" id="mExit">Exit Level Creator</button>
     </div>
     <div class="muted" id="mStatus"></div>
     <div id="mPubWrap" class="hidden">
@@ -397,7 +397,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
     </div>
     <h3>My drafts</h3><div class="list" id="mDrafts"></div>
     <h3>Start from a campaign level</h3>
-    <div class="rowf"><select id="mBuiltin"></select><button class="btn g" id="mFromBuiltin">Copy into editor</button></div>
+    <div class="rowf"><select id="mBuiltin"></select><button class="btn g" id="mFromBuiltin">Copy into Level Creator</button></div>
     <h3>Import a level</h3>
     <textarea id="mImport" placeholder="Paste level JSON here"></textarea>
     <div class="rowf"><button class="btn g" id="mImportBtn">Load pasted JSON</button><label class="btn g">Open .json file<input type="file" id="mFile" accept=".json,application/json" hidden></label></div>
@@ -1633,8 +1633,8 @@ function tile(o) {
 }
 // pages: each campaign group, then custom levels, then drafts
 const PAGES = [...GROUPS.map((g, k) => ({ kind: 'group', g, k })),
-  { kind: 'published', name: 'Custom levels', desc: 'Levels published into the game from the level editor.' },
-  { kind: 'draft', name: 'My drafts', desc: 'Your own levels from the level editor.' }];
+  { kind: 'published', name: 'Custom levels', desc: 'Levels published into the game from the Level Creator.' },
+  { kind: 'draft', name: 'My drafts', desc: 'Your own levels from the Level Creator.' }];
 let custom = { published: undefined, draft: undefined };
 function levelsScreen() {
   G.state = 'levels'; showHud(false); hideEditor(); showOv('ovLevels');
@@ -1655,13 +1655,13 @@ function renderPage() {
     const list = groupLevels(P.g), done = list.filter(x => (save.stars[x.i] || 0) > 0).length, top = list.filter(x => (save.stars[x.i] || 0) >= 3).length;
     $('pgName').innerHTML = `<b>${P.k + 1}</b>${esc(P.g.name)}`; $('pgDesc').textContent = P.g.desc;
     $('pgProg').textContent = list.length ? `${done}/${list.length} Completed` : '';
-    if (!list.length) grid.innerHTML = '<div class="muted">No campaign levels in this group yet. Build one in the level editor.</div>';
+    if (!list.length) grid.innerHTML = '<div class="muted">No campaign levels in this group yet. Build one in the Level Creator.</div>';
     for (const { L, i, n } of list) {
       const locked = !isUnlocked(i);
       grid.appendChild(tile({ label: `${P.k + 1}-${n}`, name: L.name, mode: MODE[L.mode], stars: save.stars[i] || 0, best: save.best[i], locked,
         onPlay: () => brief(L, { kind: 'builtin', i }) }));
-      // "Copy to editor" is switched off for now. To bring it back above the stars (shown after a 3-star finish), add:
-      //   topRow: true, topActions: (save.stars[i] || 0) >= 3 ? [{ label: 'Copy to editor', fn: () => openEditor(defFromBuiltin(L)) }] : []
+      // "Copy to Level Creator" is switched off for now. To bring it back above the stars (shown after a 3-star finish), add:
+      //   topRow: true, topActions: (save.stars[i] || 0) >= 3 ? [{ label: 'Copy to Level Creator', fn: () => openEditor(defFromBuiltin(L)) }] : []
     }
     return;
   }
@@ -1695,7 +1695,7 @@ function renderList(el, defs, kind) {
   if (defs === undefined) { el.innerHTML = '<div class="muted">Loading…</div>'; return; }
   if (defs == null) { el.innerHTML = '<div class="muted">Couldn’t load these right now.</div>'; return; }
   if (!defs.length) {
-    el.innerHTML = `<div class="muted">${kind === 'published' ? 'No custom levels in the game yet.' + (Store.owner ? ' Publish one from the editor menu.' : '') : 'No drafts yet. Open the level editor to make one.'}</div>`;
+    el.innerHTML = `<div class="muted">${kind === 'published' ? 'No custom levels in the game yet.' + (Store.owner ? ' Publish one from the Level Creator menu.' : '') : 'No drafts yet. Open the Level Creator to make one.'}</div>`;
     return;
   }
   defs.sort((a, b) => (b.updated || 0) - (a.updated || 0));
@@ -1774,10 +1774,10 @@ addEventListener('pointerdown', () => { if (G.state === 'intro') endIntro(); }, 
 const restart = () => startPlay(G.L0, G.ctx, false);   // restarts skip the intro
 const isEdCtx = () => G.ctx && G.ctx.kind === 'editor';
 function exitToList() { if (isEdCtx()) backToEditor(); else levelsScreen(); }
-function pause() { if (G.state !== 'play') return; G.state = 'paused'; clearWarnings(); $('bPauseLevels').textContent = isEdCtx() ? 'Back to editor' : 'Level Selection'; showOv('ovPause'); }
+function pause() { if (G.state !== 'play') return; G.state = 'paused'; clearWarnings(); $('bPauseLevels').textContent = isEdCtx() ? 'Back to Level Creator' : 'Level Selection'; showOv('ovPause'); }
 function resume() { G.state = 'play'; showOv(null); last = performance.now(); }
 function setResultButtons(won) {
-  $('rLevels').textContent = isEdCtx() ? 'Back to editor' : 'Levels';
+  $('rLevels').textContent = isEdCtx() ? 'Back to Level Creator' : 'Levels';
   const nx = won && G.ctx.kind === 'builtin' ? nextLevel(G.ctx.i) : null;
   $('rNext').classList.toggle('hidden', nx == null);
   if (nx != null) $('rNext').textContent = groupOfMode(LEVELS[nx].mode) === groupOfMode(LEVELS[G.ctx.i].mode) ? 'Next level' : `Next: ${groupOfMode(LEVELS[nx].mode).name}`;
@@ -1864,7 +1864,7 @@ const CONTROLS = [
     ['Pause', '<kbd>Esc</kbd> or <kbd>P</kbd>, or the <b>❚❚</b> button', 'The <b>❚❚</b> button'],
     ['Restart level', '<kbd>R</kbd>', 'Pause, then <b>Restart</b>'],
     ['Stop traffic (Vehicle Commander)', 'Click a red vehicle', 'Tap a red vehicle']]],
-  ['Level editor', [
+  ['Level Creator', [
     ['Pick a tool', 'Click the palette, or <kbd>1</kbd>–<kbd>9</kbd>', 'Tap the palette'],
     ['Place / move', 'Click to place, drag to move', 'Tap to place, drag to move'],
     ['Rotate / resize', 'Drag the blue / white handles, or <kbd>[</kbd> <kbd>]</kbd> for 15°', 'Drag the blue / white handles'],
