@@ -491,10 +491,10 @@ MODELS.bj = makeSpriteModel({
 const TUGS = {
   bag:   { name: 'Baggage tractor', L: 1.9, h: 0.9, back: 0.8, front: 2.9, w: 1.5, cab: 'front', maxSteer: 30 },
   bagPush: { name: 'Baggage tractor (front hitch)', L: 1.9, h: -3.1, back: 0.8, front: 2.9, w: 1.5, cab: 'front', maxSteer: 24, steerRate: 0.6 },
-  towbar:{ name: 'Towbar tug', L: 3.0, h: 1.4, back: 1.2, front: 4.4, w: 2.4, cab: 'front', maxSteer: 35 },
+  towbar:{ name: 'Towbar tug', L: 3.0, h: 1.4, back: 1.2, front: 4.4, w: 2.4, cab: 'front', maxSteer: 26, soft: { rate: 0.5, curve: 2.0 } },   // softer: was rate 0.7, curve 1.6
   tbl:   { name: 'Towbarless tug', L: 3.4, h: 1.0, back: 2.0, front: 4.6, w: 3.4, cab: 'side', cradle: true, maxSteer: 18 },
   tblPush:{ name: 'Towbarless tug', L: 3.4, h: -4.4, back: 1.2, front: 5.0, w: 3.4, cab: 'side', cradle: true, maxSteer: 35 },
-  heavyPush:{ name: 'Heavy pushback tug', L: 3.4, h: -4.9, back: 1.4, front: 4.6, w: 2.8, cab: 'front', maxSteer: 35 }
+  heavyPush:{ name: 'Heavy pushback tug', L: 3.4, h: -4.9, back: 1.4, front: 4.6, w: 2.8, cab: 'front', maxSteer: 20, soft: { rate: 0.4, curve: 2.0 } }   // softer: was rate 0.55, curve 1.6
 };
 const LINKS = {
   cart:   () => ({ kind: 'cart', d: 2.7, hb: 1.9, back: 1.6, front: 1.4, w: 1.6, limit: 80, jname: 'Drawbar angle' }),
@@ -590,7 +590,7 @@ const LEVELS = [
   },
   // Wavy Road (Aircraft towing): tow the business jet nose first through a long winding cone route and onto its stand
   (() => {
-    const y0 = 60, w = wavyRoute({ y0, A: 8, x0: 50, x1: 210, half: 20, from: 44, to: 214, lineTo: 232, gap: 8 });
+    const y0 = 60, w = wavyRoute({ y0, A: 8, x0: 50, x1: 200, half: 20, from: 44, to: 214, lineTo: 232, gap: 8 });   // bends end 20 m before the stand
     return {
       id: 'wavy-road-ac-tow', name: 'Wavy Road (Aircraft towing)', preset: 'ac-towbar-bj', mode: 'ac-towbar', W: 260, H: 120, view: 55, camRot: 90 * DEG, zoom: 0.64,
       text: 'Tow the business jet with a towbar, nose first, through the long winding route marked by cones, and onto the stand at the far end.',
@@ -619,7 +619,7 @@ const LEVELS = [
   },
   // Wavy Road (Lektro towing): the same route, towing the business jet with the towbarless tug through a long winding cone route and onto its stand
   (() => {
-    const y0 = 60, w = wavyRoute({ y0, A: 8, x0: 50, x1: 210, half: 20, from: 44, to: 214, lineTo: 232, gap: 8 });
+    const y0 = 60, w = wavyRoute({ y0, A: 8, x0: 50, x1: 200, half: 20, from: 44, to: 214, lineTo: 232, gap: 8 });   // bends end 20 m before the stand
     return {
       id: 'wavy-road-ac-tow-tbl', name: 'Wavy Road (Lektro towing)', preset: 'ac-tbl-bj', mode: 'ac-tbl', W: 260, H: 120, view: 55, camRot: 90 * DEG, zoom: 0.64,
       text: 'Tow the business jet with the towbarless (Lektro) tug, nose first, through the long winding route marked by cones, and onto the stand at the far end.',
@@ -1170,7 +1170,10 @@ function step(dt) {
   tg.v = approach(tg.v, target, a * dt);
   // steering
   const maxS = T.maxSteer * DEG;
-  tg.steer = approach(tg.steer, inp.st * maxS, (G.L.steerRate || T.steerRate || 1.5) * dt);
+  // towbar tugs steer more gently: a curve makes small wheel movements count for less (full lock still reaches the max),
+  // and the wheels turn more slowly, so the towbar angle builds up less suddenly
+  const soft = T.soft, stIn = soft ? Math.sign(inp.st) * Math.pow(Math.abs(inp.st), soft.curve) : inp.st;
+  tg.steer = approach(tg.steer, stIn * maxS, (G.L.steerRate || T.steerRate || 1.5) * (soft ? soft.rate : 1) * dt);
   // kinematics (rear-axle bicycle model)
   tg.th += tg.v / T.L * Math.tan(tg.steer) * dt;
   tg.x += tg.v * Math.cos(tg.th) * dt; tg.y += tg.v * Math.sin(tg.th) * dt;
