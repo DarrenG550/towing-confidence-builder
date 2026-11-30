@@ -658,7 +658,7 @@ const LEVELS = [
       [92.2, 70.6], [90, 69.2], [87.4, 68.2], [84.6, 67.6], [81.5, 67.5], [75.5, 67.5]] }]
   },
   {
-    id: 'pushback-receive-1', name: 'Pushback Receive', preset: 'ac-push-towbar-bj', mode: 'ac-push-towbar', W: 200, H: 140, view: 55,
+    id: 'pushback-receive-1', name: 'Pushback Receive', preset: 'ac-push-towbar-bj', mode: 'ac-push-towbar', W: 200, H: 140, view: 55, zoom: 0.64, // starts two zoom-out steps (1 / 1.25²) further out
     text: 'Push the business jet back with a towbar, tail first, into the parking slot between the building and the parked jet, so it ends up parked facing out.',
     tips: ['You\u2019re facing the aircraft. Drive forward (\u25B2) to push it back.', 'Watch both gauges: towbar angle and the 82\u00B0 shear pin.', 'Keep the wingtips clear of the building and the parked jet on the way in.', 'Keep the jet\u2019s nose wheel on the yellow line all the way into the slot.'],
     tug: 'heavyPush', links: [LINKS.towbar(4.5), LINKS.ac('bj', 82)], start: { x: 133, y: 67.5, th: 0 },
@@ -1935,6 +1935,7 @@ $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
   ['30 Nov 2026', [
+    'Pushback Receive (towbar) starts zoomed out, like Pushback Launch.',
     'Gentler towbar steering: the towbar angle builds up more slowly, so it is easier to avoid jackknifing and breaking the shear pin.',
     'Aircraft pushback is now two groups: Towbar and Towbarless.',
     'New restart button on phones (tap twice to restart).',
