@@ -24,11 +24,13 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .chip .m{color:var(--mut);font-size:12px}
 .right{display:flex;gap:6px;align-items:center}
 .time{font-variant-numeric:tabular-nums;font-weight:700;min-width:64px;text-align:center}
+#bQuickRestart{font-size:20px}#bQuickRestart.ask{font-size:12px;font-weight:900;background:var(--y);color:#111;border-color:var(--y)}
 .ib{pointer-events:auto;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:10px;width:38px;height:38px;font-size:17px;cursor:pointer;display:grid;place-items:center;padding:0}
 #leftcol{display:flex;flex-direction:column;gap:6px;width:230px;max-width:calc(100vw - 190px)}
 #info{display:flex;flex-direction:column;gap:6px}
 #leftcol .chip .m{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-height:500px),(max-width:500px){#leftcol{width:178px}.chip{padding:5px 8px;font-size:11.5px}.chip .m{font-size:10.5px}.ib{width:34px;height:34px;font-size:15px}.time{min-width:52px}#info .chip:last-child{display:block}}
+@media (max-width:420px){#leftcol{width:158px}#hud .right{gap:4px}.ib{width:31px;height:31px;font-size:14px}#bQuickRestart{font-size:17px}#bQuickRestart.ask{font-size:11px}.time{min-width:44px;padding-left:6px;padding-right:6px}}@media (max-width:370px){#leftcol{width:146px}.ib{width:29px;height:29px}#hud .right{gap:3px}}
 @media (max-height:420px){#info{gap:4px}.bar{height:5px}}
 .row{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:4px}
@@ -253,6 +255,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
       <div class="chip time" id="hTime">0:00</div>
       <button class="ib" id="bZoomOut" aria-label="Zoom out">−</button>
       <button class="ib" id="bZoomIn" aria-label="Zoom in">+</button>
+      <button class="ib hidden" id="bQuickRestart" aria-label="Restart level" title="Restart level">↻</button>
       <button class="ib" id="bPause" aria-label="Pause">❚❚</button>
     </div>
   </div>
@@ -1920,6 +1923,17 @@ $('bUnlock').onclick = () => { save.all = true; persist(); levelsScreen(); };
 $('bEditor').onclick = () => openEditor(null);
 $('bStart').onclick = () => startPlay(G.L0, G.ctx); $('bBriefBack').onclick = levelsScreen;
 $('bPause').onclick = pause; $('bResume').onclick = resume; $('bRestart').onclick = restart; $('bPauseLevels').onclick = exitToList;
+// phones: a restart button in the top-right controls. First tap turns it yellow ("OK?"), a second tap within 2.5 s restarts.
+{
+  const b = $('bQuickRestart'); let askT = null;
+  const calm = () => { clearTimeout(askT); askT = null; b.classList.remove('ask'); b.textContent = '\u21bb'; b.setAttribute('aria-label', 'Restart level'); };
+  if (isTouch) b.classList.remove('hidden');
+  b.onclick = () => {
+    if (G.state !== 'play' && G.state !== 'intro') return;
+    if (askT) { calm(); restart(); return; }
+    b.classList.add('ask'); b.textContent = 'OK?'; b.setAttribute('aria-label', 'Tap again to restart'); askT = setTimeout(calm, 2500);
+  };
+}
 $('rRetry').onclick = restart; $('rLevels').onclick = exitToList; $('rNext').onclick = () => { const nx = nextLevel(G.ctx.i); if (nx != null) brief(LEVELS[nx], { kind: 'builtin', i: nx }); };
 
 
