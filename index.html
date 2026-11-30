@@ -104,7 +104,9 @@ body:not(.menu3d-on) #ovMenu{background:rgba(8,11,14,.72);backdrop-filter:blur(3
 .mtag{color:rgba(255,255,255,.88);font-size:clamp(12px,1.6vw,15px);letter-spacing:.18em;text-transform:uppercase;margin-top:4px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .mbottom{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:900px;width:100%}
 .mbtns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-.mbig{min-width:180px;padding:15px 26px;font-size:17px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.mbig{min-width:160px;padding:15px 22px;font-size:17px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+/* change log */
+#ovLog .card{max-height:calc(100vh - 40px);display:flex;flex-direction:column}#logBody{overflow-y:auto;margin-top:10px;padding-right:4px}.logv{border-top:1px solid var(--line);padding:12px 0 4px}.logv:first-child{border-top:0;padding-top:4px}.logv .ld{font-size:12px;font-weight:800;color:var(--y);text-transform:uppercase;letter-spacing:.07em}.logv ul{margin:6px 0 0;padding-left:18px}.logv li{font-size:14px;color:#e6edf3;line-height:1.45;margin:3px 0}
 .btn.g.mbig{background:rgba(14,19,24,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .mkeys{text-align:center;color:rgba(232,237,242,.82);text-shadow:0 1px 4px rgba(0,0,0,.8);margin-top:0}
 .mdisc{text-align:center;font-size:11px;line-height:1.4;color:rgba(232,237,242,.62);text-shadow:0 1px 4px rgba(0,0,0,.85);max-width:520px;margin-top:2px}
@@ -312,7 +314,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
     <div class="mtag">Ramp towing simulator · prototype</div>
   </div>
   <div class="mbottom">
-    <div class="mbtns"><button class="btn mbig" id="bPlay">Play</button><button class="btn g mbig" id="bMenuEditor">Level Creator</button><button class="btn g mbig" id="bMenuBoard">Leaderboard</button><button class="btn g mbig" id="bMenuControls">Controls</button></div>
+    <div class="mbtns"><button class="btn mbig" id="bPlay">Play</button><button class="btn g mbig" id="bMenuEditor">Level Creator</button><button class="btn g mbig" id="bMenuBoard">Leaderboard</button><button class="btn g mbig" id="bMenuControls">Controls</button><button class="btn g mbig" id="bMenuLog">Change Log</button></div>
     <div class="mdisc">This is a work of fiction. Any resemblance to actual persons, living or dead, organisations or events is purely coincidental.</div>
   </div>
 </div>
@@ -345,6 +347,14 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
   </div>
 </div>
 
+<div class="ov hidden" id="ovLog">
+  <div class="card">
+    <h2>Change Log</h2>
+    <div class="sub" style="margin:0">What's new in Towing Confidence Builder, newest first.</div>
+    <div id="logBody"></div>
+    <div class="btns"><button class="btn g" id="logBack">Main Menu</button></div>
+  </div>
+</div>
 <div class="ov hidden" id="ovControls">
   <div class="card wide">
     <h2>Controls</h2>
@@ -1578,10 +1588,10 @@ function hud() {
 }
 
 /* ---------- flow ---------- */
-const OVS = ['ovMenu', 'ovLevels', 'ovBoard', 'ovControls', 'ovBrief', 'ovPause', 'ovResult', 'ovEdMenu', 'ovEdSet'];
+const OVS = ['ovMenu', 'ovLevels', 'ovBoard', 'ovControls', 'ovLog', 'ovBrief', 'ovPause', 'ovResult', 'ovEdMenu', 'ovEdSet'];
 function showOv(id) {
   for (const o of OVS) $(o).classList.toggle('hidden', o !== id);
-  if (typeof MenuScene !== 'undefined') { if (id === 'ovMenu' || id === 'ovLevels' || id === 'ovBoard' || id === 'ovControls') { MenuScene.show(); if (id === 'ovMenu') MenuScene.refit(); } else MenuScene.hide(); }
+  if (typeof MenuScene !== 'undefined') { if (id === 'ovMenu' || id === 'ovLevels' || id === 'ovBoard' || id === 'ovControls' || id === 'ovLog') { MenuScene.show(); if (id === 'ovMenu') MenuScene.refit(); } else MenuScene.hide(); }
 }
 function showHud(on) { $('hud').classList.toggle('hidden', !on); $('touch').classList.toggle('hidden', !(on && isTouch)); }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1922,6 +1932,39 @@ function controlsScreen() {
   $('ctlBody').innerHTML = h + '</tbody></table>';
 }
 $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
+/* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
+const CHANGELOG = [
+  ['30 Nov 2026', [
+    'Gentler towbar steering: the towbar angle builds up more slowly, so it is easier to avoid jackknifing and breaking the shear pin.',
+    'Aircraft pushback is now two groups: Towbar and Towbarless.',
+    'New restart button on phones (tap twice to restart).',
+    'Aircraft towing Wavy Road levels have a longer straight before the stand.']],
+  ['29 Nov 2026', [
+    'New Select Level screen, with a page of level tiles per group and stars above each level.',
+    'New Wavy Road levels: a winding cone route for every vehicle, from the GPU and ACU to aircraft with a towbar or a Lektro.',
+    'New Lektro towing levels: Hangar Exit (Lektro) and Wavy Road (Lektro towing).',
+    'All levels are unlocked from the start.',
+    'Wavy Road levels start with the camera turned so the route runs up the screen.',
+    'The ACU is 20% bigger.',
+    'The level editor is now called the Level Creator.',
+    'Clearer, brighter text on the Select Level screen.']],
+  ['27 Nov 2026', [
+    'Each level opens with a wide shot of the load and its target, then zooms in.',
+    'New layouts for Pushback Launch and Pushback Receive, with towbar and Lektro versions.',
+    'Stars replace the rank insignia.',
+    'The air starter unit (ASU) is now the air conditioning unit (ACU).',
+    'On phones, warnings no longer cover the vehicles.',
+    'Drafts can be deleted from the level screen.']],
+  ['26 Nov 2026', [
+    'Yellow guide lines on the aircraft towing and pushback levels.',
+    'Pushback Launch starts zoomed out.']]
+];
+function logScreen() {
+  G.state = 'log'; showHud(false); hideEditor(); showOv('ovLog');
+  $('logBody').innerHTML = CHANGELOG.map(([d, items]) => `<div class="logv"><div class="ld">${esc(d)}</div><ul>${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
+  $('logBody').scrollTop = 0;
+}
+$('bMenuLog').onclick = logScreen; $('logBack').onclick = goMainMenu;
 $('bBackMenu').onclick = goMainMenu; $('bPauseMenu').onclick = goMainMenu;
 $('bUnlock').onclick = () => { save.all = true; persist(); levelsScreen(); };
 $('bEditor').onclick = () => openEditor(null);
