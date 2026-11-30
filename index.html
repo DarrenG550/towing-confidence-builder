@@ -1615,7 +1615,8 @@ const GROUPS = [
   { id: 'eq-tow', name: 'Equipment towing', short: 'Equipment tow', modes: ['gse-tow'], desc: 'Tow equipment to their designated area.' },
   { id: 'eq-push', name: 'Equipment pushback', short: 'Equipment pushback', modes: ['gse-push'], desc: 'Reverse ground equipment into position.' },
   { id: 'ac-tow', name: 'Aircraft towing', short: 'Aircraft tow', modes: ['ac-towbar', 'ac-tbl'], desc: 'Tow aircraft with a towbar. Mind the shear pin.' },
-  { id: 'ac-push', name: 'Aircraft pushback', short: 'Aircraft pushback', modes: ['ac-push-towbar', 'ac-push-tbl'], desc: 'Push aircraft back with a towbar, then with the towbarless (Lektro) tug.' },
+  { id: 'ac-push', name: 'Aircraft pushback (Towbar)', short: 'Pushback towbar', modes: ['ac-push-towbar'], desc: 'Push aircraft back with a towbar. Mind the shear pin.' },
+  { id: 'tbl', name: 'Aircraft pushback (Towbarless)', short: 'Pushback towbarless', modes: ['ac-push-tbl'], desc: 'Push aircraft back with the towbarless (Lektro) tug. Watch the nose-steer limit.' },
 ];
 const groupOfMode = mode => GROUPS.find(g => g.modes.includes(mode)) || GROUPS[0];
 // Campaign levels in each group, in campaign order: [{ L, i (index in LEVELS), n (number within group) }]
