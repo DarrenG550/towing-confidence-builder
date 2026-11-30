@@ -648,7 +648,7 @@ const LEVELS = [
     text: 'Push the business jet back out of its parking slot between the other jets, then swing it round so it ends up facing east in front of the narrowbodies.',
     tips: ['You\u2019re facing the aircraft. Drive forward (\u25B2) to push it back.', 'Watch both gauges: towbar angle and the 82\u00B0 shear pin.', 'Keep the wingtips clear of the parked jets either side until the tail is out.', 'Keep the jet\u2019s nose wheel on the yellow line until it stops on the target.'],
     tug: 'heavyPush', links: [LINKS.towbar(4.5), LINKS.ac('bj', 82)], start: { x: 100, y: 110, th: 90 * DEG },
-    target: { x: 63, y: 67.5, th: 0, tol: 1.8, atol: 6 }, speed: { fwd: 2.55, rev: 1.35, acc: 0.384 }, steerRate: 0.84, par: 150,
+    target: { x: 63, y: 67.5, th: 0, tol: 1.8, atol: 6 }, speed: { fwd: 1.79, rev: 1.24, acc: 0.384 }, steerRate: 0.84, par: 150,
     obs: [{ t: 'ac', m: 'bj', x: 30, y: 110, th: 90 * DEG, liv: '#d1242f' }, { t: 'ac', m: 'bj', x: 65, y: 110, th: 90 * DEG, liv: '#1a7f37' },
       { t: 'ac', m: 'bj', x: 135, y: 110, th: 90 * DEG, liv: '#8250df' }, { t: 'ac', m: 'bj', x: 170, y: 110, th: 90 * DEG, liv: '#1f6feb' },
       { t: 'ac', m: 'nb', x: 32, y: 30, th: 45 * DEG, liv: '#bf8700' }, { t: 'ac', m: 'nb', x: 77.5, y: 30, th: 45 * DEG, liv: '#0f766e' },
@@ -662,7 +662,7 @@ const LEVELS = [
     text: 'Push the business jet back with a towbar, tail first, into the parking slot between the building and the parked jet, so it ends up parked facing out.',
     tips: ['You\u2019re facing the aircraft. Drive forward (\u25B2) to push it back.', 'Watch both gauges: towbar angle and the 82\u00B0 shear pin.', 'Keep the wingtips clear of the building and the parked jet on the way in.', 'Keep the jet\u2019s nose wheel on the yellow line all the way into the slot.'],
     tug: 'heavyPush', links: [LINKS.towbar(4.5), LINKS.ac('bj', 82)], start: { x: 133, y: 67.5, th: 0 },
-    target: { x: 97, y: 110, th: -90 * DEG, tol: 1.8, atol: 6 }, speed: { fwd: 2.55, rev: 1.35, acc: 0.384 }, steerRate: 0.84, par: 150,
+    target: { x: 97, y: 110, th: -90 * DEG, tol: 1.8, atol: 6 }, speed: { fwd: 1.79, rev: 1.24, acc: 0.384 }, steerRate: 0.84, par: 150,
     obs: [{ t: 'ac', m: 'nb', x: 32, y: 30, th: 45 * DEG, liv: '#bf8700' }, { t: 'ac', m: 'nb', x: 77.5, y: 30, th: 45 * DEG, liv: '#0f766e' },
       { t: 'ac', m: 'nb', x: 124.5, y: 30, th: 45 * DEG, liv: '#9a3412' }, { t: 'ac', m: 'nb', x: 171.5, y: 30, th: 45 * DEG, liv: '#d1242f' },
       R(53, 113, 42.5, 54, { r: 0, label: 'BUILDING' }), { t: 'ac', m: 'bj', x: 135.5, y: 110, th: -90 * DEG, liv: '#bf8700' },
@@ -679,7 +679,7 @@ const LEVELS = [
       text: 'Push the business jet back with a towbar, tail first, through the long winding route marked by cones, and onto the stand at the far end.',
       tips: ['You\u2019re facing the aircraft. Drive forward (\u25B2) to push it back.', 'To swing the tail one way, steer the tug the other way. Start each turn early; the jet reacts slowly.', 'Watch both gauges: towbar angle and the 82\u00B0 shear pin.', 'Keep the jet\u2019s nose wheel near the yellow line and the wingtips inside the cones.'],
       tug: 'heavyPush', links: [LINKS.towbar(4.5), LINKS.ac('bj', 82)], start: { x: 40, y: y0, th: 180 * DEG },
-      target: { x: 228, y: y0, th: 180 * DEG, tol: 1.8, atol: 6 }, speed: { fwd: 2.55, rev: 1.35, acc: 0.384 }, steerRate: 0.84, par: 200,
+      target: { x: 228, y: y0, th: 180 * DEG, tol: 1.8, atol: 6 }, speed: { fwd: 1.79, rev: 1.24, acc: 0.384 }, steerRate: 0.84, par: 280,
       obs: [...w.cones,
         { t: 'wall', x: 250, y: y0, w: 1.5, h: 44 },                                            // blast fence behind the stand
         R(130, 10, 70, 12, { label: 'CARGO TERMINAL' }), R(130, 110, 70, 12, { label: 'MAINTENANCE' }),
@@ -796,7 +796,7 @@ const PRESETS = {
   'ac-tbl-bj':        { label: 'Tow · business jet, towbarless', mode: 'ac-tbl', tug: 'tbl', links: () => [LINKS.ac('bj', 65)], speed: { fwd: 3.36, rev: 1.32, acc: 0.5 }, steerRate: 0.96, tol: 1.8, atol: 6 },
   'ac-push-tbl-nb':   { label: 'Pushback · narrowbody, towbarless', mode: 'ac-push-tbl', tug: 'tblPush', links: () => [LINKS.ac('nb', 65)], speed: { fwd: 2.2, rev: 1.2, acc: 0.6 }, tol: 2.0, atol: 6 },
   'ac-push-tbl-bj':   { label: 'Pushback · business jet, towbarless', mode: 'ac-push-tbl', tug: 'tblPush', links: () => [LINKS.ac('bj', 65)], speed: { fwd: 2.55, rev: 1.35, acc: 0.384 }, steerRate: 0.84, tol: 1.8, atol: 6 },
-  'ac-push-towbar-bj':{ label: 'Pushback · business jet with towbar', mode: 'ac-push-towbar', tug: 'heavyPush', links: () => [LINKS.towbar(4.5), LINKS.ac('bj', 82)], speed: { fwd: 2.55, rev: 1.35, acc: 0.384 }, steerRate: 0.84, tol: 1.8, atol: 6 },
+  'ac-push-towbar-bj':{ label: 'Pushback · business jet with towbar', mode: 'ac-push-towbar', tug: 'heavyPush', links: () => [LINKS.towbar(4.5), LINKS.ac('bj', 82)], speed: { fwd: 1.79, rev: 1.24, acc: 0.384 }, steerRate: 0.84, tol: 1.8, atol: 6 },
   'ac-push-towbar-nb':{ label: 'Pushback · narrowbody with towbar', mode: 'ac-push-towbar', tug: 'heavyPush', links: () => [LINKS.towbar(5.5), LINKS.ac('nb', 70)], speed: { fwd: 2.2, rev: 1.2, acc: 0.6 }, tol: 2.0, atol: 6 },
   'ac-push-towbar-wb':{ label: 'Pushback · widebody with towbar', mode: 'ac-push-towbar', tug: 'heavyPush', links: () => [LINKS.towbar(6.0), LINKS.ac('wb', 60)], speed: { fwd: 1.8, rev: 1.0, acc: 0.4 }, tol: 2.5, atol: 6 }
 };
@@ -1057,7 +1057,7 @@ function readInput() {
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 // Steering wheel (touch): turn it by dragging around the centre. Full lock at WHEEL_MAX either way.
 // It feels heavy: the wheel follows the finger with drag (at most WHEEL_RATE) and springs back slowly when released.
-const wheelEl = $('wheel'), wheelSvg = $('wheelSvg'), WHEEL_MAX = 240 * DEG, WHEEL_RATE = 300 * DEG, WHEEL_RETURN = 270 * DEG;
+const wheelEl = $('wheel'), wheelSvg = $('wheelSvg'), WHEEL_MAX = 142 * DEG,   /* 30% more sensitive twice over (240° → 185° → 142°): full lock with less turning */ WHEEL_RATE = 300 * DEG, WHEEL_RETURN = 270 * DEG;
 const wheel = { a: 0, want: 0, last: null, id: null, held: false };
 function wheelAngleAt(e) { const r = wheelEl.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); return Math.hypot(dx, dy) < r.width * .1 ? null : Math.atan2(dy, dx); }
 function setWheel(a) { wheel.a = clamp(a, -WHEEL_MAX, WHEEL_MAX); wheelSvg.style.transform = `rotate(${wheel.a / DEG}deg)`; touch.steer = wheel.a / WHEEL_MAX; }
@@ -1935,6 +1935,8 @@ $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
   ['30 Nov 2026', [
+    'The phone steering wheel is much more sensitive (about 70% more than before): it reaches full lock with less turning.',
+    'Towbar pushback is 30% slower pushing forward, giving more time to react to the jet\u2019s tail.',
     'Pushback Receive (towbar) starts zoomed out, like Pushback Launch.',
     'Gentler towbar steering: the towbar angle builds up more slowly, so it is easier to avoid jackknifing and breaking the shear pin.',
     'Aircraft pushback is now two groups: Towbar and Towbarless.',
