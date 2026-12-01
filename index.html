@@ -487,6 +487,7 @@ function makeSpriteModel(p) {
     fus, wL, wR, sL, sR, eL, eR, polys: [fus, wR, wL, sR, sL, eR, eL], parts: ['fuselage', 'wing', 'wing', 'tailplane', 'tailplane', 'engine', 'engine'],
     sprite: img, spriteReady: () => ready };
 }
+// swing: how readily an aircraft pivots when its nose is pushed or pulled sideways (1 = freely; lower = heavier, more tyre scrub)
 MODELS.bj = makeSpriteModel({
   name: 'Business jet', src: 'bizjet.png', sizePx: 720, len: 30.4, lenPx: 720, cx: 359.5, gy: 390, ny: 95, tailPy: 719, spanPx: 681, fusPx: 63,
   fus: [[359.5, 0], [339, 40], [331, 80], [328, 140], [328, 560], [343, 602], [376, 602], [391, 560], [391, 140], [388, 80], [380, 40]],
@@ -495,6 +496,7 @@ MODELS.bj = makeSpriteModel({
   engL: [[326, 432], [283, 432], [283, 560], [326, 560]],
   fin: [[359.5, 604], [359.5, 698]]
 });
+MODELS.bj.swing = 0.75;   // the business jet is heavy on four main tyres, so it resists swinging round
 
 /* ---------- vehicles ---------- */
 // Tug: kinematic bicycle on rear axle. L wheelbase, h = hitch distance behind rear axle (negative = front hitch).
@@ -653,9 +655,11 @@ const LEVELS = [
       { t: 'ac', m: 'bj', x: 135, y: 110, th: 90 * DEG, liv: '#8250df' }, { t: 'ac', m: 'bj', x: 170, y: 110, th: 90 * DEG, liv: '#1f6feb' },
       { t: 'ac', m: 'nb', x: 32, y: 30, th: 45 * DEG, liv: '#bf8700' }, { t: 'ac', m: 'nb', x: 77.5, y: 30, th: 45 * DEG, liv: '#0f766e' },
       { t: 'ac', m: 'nb', x: 124.5, y: 30, th: 45 * DEG, liv: '#9a3412' }, { t: 'ac', m: 'nb', x: 171.5, y: 30, th: 45 * DEG, liv: '#d1242f' }],
-    // guide line: the path of the jet's nose wheel from its slot to its parked spot facing east
-    lines: [{ pts: [[100, 122.5], [100, 92.5], [99.9, 89.8], [99.8, 87.1], [99.5, 84.4], [99, 81.8], [98.2, 79.3], [97.1, 76.8], [95.7, 74.5], [94.1, 72.4],
-      [92.2, 70.6], [90, 69.2], [87.4, 68.2], [84.6, 67.6], [81.5, 67.5], [75.5, 67.5]] }]
+    // guide line: the jet's nose-wheel path, traced with the heavier business jet (1 Dec 2026)
+    lines: [{ pts: [[100, 122.5], [100, 119.3], [99.9, 116.1], [99.9, 112.9], [100, 109.8], [100, 106.6], [100.1, 103.6], [100.2, 100.6],
+      [100.3, 97.6], [100.3, 94.6], [100.3, 91.6], [100.2, 88.6], [100, 85.6], [99.5, 82.6], [98.7, 79.7], [97.5, 76.9],
+      [95.9, 74.3], [94.1, 71.9], [91.9, 69.9], [89.2, 68.5], [86.4, 67.5], [83.4, 66.9], [80.4, 66.9], [77.5, 67.3],
+      [75.5, 67.5]] }]
   },
   {
     id: 'pushback-receive-1', name: 'Pushback Receive', preset: 'ac-push-towbar-bj', mode: 'ac-push-towbar', W: 200, H: 140, view: 55, zoom: 0.64, // starts two zoom-out steps (1 / 1.25²) further out
@@ -667,9 +671,11 @@ const LEVELS = [
       { t: 'ac', m: 'nb', x: 124.5, y: 30, th: 45 * DEG, liv: '#9a3412' }, { t: 'ac', m: 'nb', x: 171.5, y: 30, th: 45 * DEG, liv: '#d1242f' },
       R(53, 113, 42.5, 54, { r: 0, label: 'BUILDING' }), { t: 'ac', m: 'bj', x: 135.5, y: 110, th: -90 * DEG, liv: '#bf8700' },
       R(178.5, 113, 42.5, 54, { r: 0, label: 'BUILDING' })],
-    // guide line: the path of the jet's nose wheel from the start to its parked spot in the slot
-    lines: [{ pts: [[147, 67.5], [121, 67.5], [117.2, 67.7], [114.5, 67.9], [111.9, 68.4], [109.3, 69.1], [106.8, 70], [104.5, 71.3], [102.3, 72.9], [100.4, 74.7],
-      [99, 76.8], [98.1, 78.7], [97.4, 80.7], [97, 82.7], [97, 84.7], [97, 97.5]] }]
+    // guide line: the jet's nose-wheel path, traced with the heavier business jet (1 Dec 2026)
+    lines: [{ pts: [[145.5, 67.5], [142.3, 67.5], [139.2, 67.5], [136, 67.4], [132.9, 67.4], [129.7, 67.3], [126.7, 67.2], [123.7, 67.2],
+      [120.7, 67.2], [117.7, 67.3], [114.7, 67.6], [111.7, 68.1], [108.8, 68.9], [106.1, 70.1], [103.5, 71.7], [101.1, 73.6],
+      [99.2, 75.9], [97.9, 78.6], [97, 81.5], [96.6, 84.5], [96.7, 87.5], [96.8, 90.5], [96.9, 93.5], [97, 96.5],
+      [97, 97.5]] }]
   },
   // Wavy Road (Aircraft pushback): push the business jet tail-first through a long winding cone route and onto its stand
   (() => {
@@ -698,9 +704,11 @@ const LEVELS = [
       { t: 'ac', m: 'bj', x: 135, y: 110, th: 90 * DEG, liv: '#8250df' }, { t: 'ac', m: 'bj', x: 170, y: 110, th: 90 * DEG, liv: '#1f6feb' },
       { t: 'ac', m: 'nb', x: 32, y: 30, th: 45 * DEG, liv: '#bf8700' }, { t: 'ac', m: 'nb', x: 77.5, y: 30, th: 45 * DEG, liv: '#0f766e' },
       { t: 'ac', m: 'nb', x: 124.5, y: 30, th: 45 * DEG, liv: '#9a3412' }, { t: 'ac', m: 'nb', x: 171.5, y: 30, th: 45 * DEG, liv: '#d1242f' }],
-    // guide line: the path of the jet's nose wheel from its slot to its parked spot facing east (same path as on a towbar)
-    lines: [{ pts: [[100, 122.5], [100, 92.5], [99.9, 89.8], [99.8, 87.1], [99.5, 84.4], [99, 81.8], [98.2, 79.3], [97.1, 76.8], [95.7, 74.5], [94.1, 72.4],
-      [92.2, 70.6], [90, 69.2], [87.4, 68.2], [84.6, 67.6], [81.5, 67.5], [75.5, 67.5]] }]
+    // guide line: the jet's nose-wheel path, traced with the heavier business jet (1 Dec 2026)
+    lines: [{ pts: [[100, 122.5], [100, 119.3], [100, 116.2], [100, 113], [100, 109.9], [100, 106.8], [100, 103.8], [100, 100.8],
+      [100, 97.7], [100.1, 94.7], [100.1, 91.7], [100.1, 88.7], [100, 85.7], [99.7, 82.7], [98.9, 79.8], [97.6, 77.1],
+      [96.3, 74.4], [94.4, 72], [91.9, 70.4], [89, 69.5], [86.2, 68.5], [83.4, 67.4], [80.4, 67], [77.4, 67.1],
+      [75.5, 67.5]] }]
   },
   {
     id: 'pushback-receive-1-tbl', name: 'Pushback Receive (Lektro)', preset: 'ac-push-tbl-bj', mode: 'ac-push-tbl', W: 200, H: 140, view: 55, zoom: 0.64, // starts two zoom-out steps (1 / 1.25²) further out
@@ -712,9 +720,11 @@ const LEVELS = [
       { t: 'ac', m: 'nb', x: 124.5, y: 30, th: 45 * DEG, liv: '#9a3412' }, { t: 'ac', m: 'nb', x: 171.5, y: 30, th: 45 * DEG, liv: '#d1242f' },
       R(53, 113, 42.5, 54, { r: 0, label: 'BUILDING' }), { t: 'ac', m: 'bj', x: 135.5, y: 110, th: -90 * DEG, liv: '#bf8700' },
       R(178.5, 113, 42.5, 54, { r: 0, label: 'BUILDING' })],
-    // guide line: the path of the jet's nose wheel from the start to its parked spot in the slot
-    lines: [{ pts: [[147, 67.5], [121, 67.5], [117.2, 67.7], [114.5, 67.9], [111.9, 68.4], [109.3, 69.1], [106.8, 70], [104.5, 71.3], [102.3, 72.9], [100.4, 74.7],
-      [99, 76.8], [98.1, 78.7], [97.4, 80.7], [97, 82.7], [97, 84.7], [97, 97.5]] }]
+    // guide line: the jet's nose-wheel path, traced with the heavier business jet (1 Dec 2026)
+    lines: [{ pts: [[145.5, 67.5], [142.3, 67.5], [139.1, 67.5], [135.9, 67.5], [132.7, 67.5], [129.5, 67.5], [126.4, 67.5], [123.4, 67.4],
+      [120.4, 67.4], [117.4, 67.4], [114.4, 67.6], [111.5, 68], [108.6, 68.9], [105.8, 70.1], [103.1, 71.5], [100.8, 73.4],
+      [99.1, 75.9], [97.7, 78.5], [97, 81.5], [96.9, 84.5], [96.7, 87.5], [96.8, 90.5], [97, 93.5], [97, 96.5],
+      [97, 97.5]] }]
   },
   // Wavy Road (Lektro): push the business jet tail-first through a long winding cone route and onto its stand
   (() => {
@@ -1124,6 +1134,10 @@ function updateChain() {
   let hx = tg.x - T.h * Math.cos(tg.th), hy = tg.y - T.h * Math.sin(tg.th);
   for (const lk of G.links) {
     let dx = hx - lk.ax, dy = hy - lk.ay; const len = Math.hypot(dx, dy) || 1e-6; dx /= len; dy /= len;
+    // a heavy aircraft turns only part of the way towards where its nose is being led on each step (model.swing < 1)
+    if (lk.kind === 'ac' && lk.model.swing && lk.phi != null) {
+      const ph = lk.phi + wrap(Math.atan2(dy, dx) - lk.phi) * lk.model.swing; dx = Math.cos(ph); dy = Math.sin(ph);
+    }
     lk.hx = hx; lk.hy = hy; lk.ax = hx - dx * lk.d; lk.ay = hy - dy * lk.d; lk.phi = Math.atan2(dy, dx);
     hx = lk.ax - lk.hb * dx; hy = lk.ay - lk.hb * dy;
   }
@@ -1934,6 +1948,9 @@ function controlsScreen() {
 $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
+  ['1 Dec 2026', [
+    'The business jet is heavier to swing round: on its four main tyres it now turns about a quarter less for the same steering.',
+    'Yellow guide lines on Pushback Launch and Pushback Receive (towbar and Lektro) retraced to match.']],
   ['30 Nov 2026', [
     'The phone steering wheel is much more sensitive (about 70% more than before): it reaches full lock with less turning.',
     'Towbar pushback is 30% slower pushing forward, giving more time to react to the jet\u2019s tail.',
