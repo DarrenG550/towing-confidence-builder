@@ -489,12 +489,12 @@ function makeSpriteModel(p) {
 }
 // swing: how readily an aircraft pivots when its nose is pushed or pulled sideways (1 = freely; lower = heavier, more tyre scrub)
 MODELS.bj = makeSpriteModel({
-  name: 'Business jet', src: 'bizjet.png', sizePx: 720, len: 30.4, lenPx: 720, cx: 359.5, gy: 390, ny: 95, tailPy: 719, spanPx: 681, fusPx: 63,
-  fus: [[359.5, 0], [339, 40], [331, 80], [328, 140], [328, 560], [343, 602], [376, 602], [391, 560], [391, 140], [388, 80], [380, 40]],
-  wingL: [[328, 262], [22, 444], [19, 507], [328, 410]],
-  stabL: [[357, 598], [227, 682], [227, 719], [357, 675]],
-  engL: [[326, 432], [283, 432], [283, 560], [326, 560]],
-  fin: [[359.5, 604], [359.5, 698]]
+  name: 'Business jet', src: 'bizjet.png', sizePx: 720, len: 30, lenPx: 720, cx: 360.5, gy: 395, ny: 96, tailPy: 718, spanPx: 716, fusPx: 62,
+  fus: [[360.5, 0], [345, 28], [333, 67], [329, 135], [330, 437], [345, 583], [357, 701], [364, 701], [376, 583], [391, 437], [392, 135], [388, 67], [377, 28]],
+  wingL: [[329, 269], [20, 446], [6, 502], [27, 485], [302, 421], [329, 421]],
+  stabL: [[359, 600], [230, 680], [227, 718], [359, 701]],
+  engL: [[330, 437], [278, 437], [280, 580], [330, 580]],
+  fin: [[360.5, 605], [360.5, 701]]
 });
 MODELS.bj.swing = 0.75;   // the business jet is heavy on four main tyres, so it resists swinging round
 
@@ -1948,6 +1948,8 @@ function controlsScreen() {
 $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
+  ['7 Dec 2026', [
+    'New business jet model: a fresh top-down drawing, 30 m long with a 30 m wingspan.']],
   ['1 Dec 2026', [
     'The business jet is heavier to swing round: on its four main tyres it now turns about a quarter less for the same steering.',
     'Yellow guide lines on Pushback Launch and Pushback Receive (towbar and Lektro) retraced to match.']],
