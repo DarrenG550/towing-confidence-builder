@@ -663,7 +663,7 @@ const LEVELS = [
       [75.5, 67.5]] }]
   },
   {
-    id: 'pushback-receive-1', name: 'Pushback Receive', preset: 'ac-push-towbar-bj', mode: 'ac-push-towbar', W: 200, H: 140, view: 55, zoom: 0.64, // starts two zoom-out steps (1 / 1.25²) further out
+    id: 'pushback-receive-1', name: 'Pushback Receive', preset: 'ac-push-towbar-bj', mode: 'ac-push-towbar', W: 200, H: 140, view: 55, zoom: 0.64, camRot: -90 * DEG, // starts two zoom-out steps (1 / 1.25²) further out
     text: 'Push the business jet back with a towbar, tail first, into the parking slot between the building and the parked jet, so it ends up parked facing out.',
     tips: ['You\u2019re facing the aircraft. Drive forward (\u25B2) to push it back.', 'Watch both gauges: towbar angle and the 82\u00B0 shear pin.', 'Keep the wingtips clear of the building and the parked jet on the way in.', 'Keep the jet\u2019s nose wheel on the yellow line all the way into the slot.'],
     tug: 'heavyPush', links: [LINKS.towbar(4.5), LINKS.ac('bj', 82)], start: { x: 133, y: 67.5, th: 0 },
@@ -712,7 +712,7 @@ const LEVELS = [
       [75.5, 67.5]] }]
   },
   {
-    id: 'pushback-receive-1-tbl', name: 'Pushback Receive (Lektro)', preset: 'ac-push-tbl-bj', mode: 'ac-push-tbl', W: 200, H: 140, view: 55, zoom: 0.64, // starts two zoom-out steps (1 / 1.25²) further out
+    id: 'pushback-receive-1-tbl', name: 'Pushback Receive (Lektro)', preset: 'ac-push-tbl-bj', mode: 'ac-push-tbl', W: 200, H: 140, view: 55, zoom: 0.64, camRot: -90 * DEG, // starts two zoom-out steps (1 / 1.25²) further out
     text: 'Push the business jet back, tail first, into the parking slot between the building and the parked jet, using the towbarless tug, so it ends up parked facing out.',
     tips: ['You\u2019re facing the aircraft. Drive forward (\u25B2) to push it back.', 'The nose wheel is held in the cradle, so the jet reacts faster than on a towbar. Watch the nose-steer gauge.', 'Keep the wingtips clear of the building and the parked jet on the way in.', 'Keep the jet\u2019s nose wheel on the yellow line all the way into the slot.'],
     tug: 'tblPush', links: [LINKS.ac('bj', 65)], start: { x: 133, y: 67.5, th: 0 },
@@ -1950,6 +1950,7 @@ $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
   ['10 Dec 2026', [
+    'Pushback Receive (towbar and Lektro) now starts with the camera turned 90° anticlockwise.',
     'Fixed: on iPhone, a double tap or pinch zoomed the page in with no way back out. Page zoom is now blocked; use the game’s own zoom buttons.',
     'Fixed: in the ACU levels, hitting a wall or cone froze the game. It now ends the attempt with a message, like every other crash.',
     'Aircraft tug wheels turn much further at full lock: towbar tug 45° (was 26°), heavy pushback tug 40° (was 20°), Lektro 35° when towing (was 18°) and 50° when pushing back (was 35°).']],
