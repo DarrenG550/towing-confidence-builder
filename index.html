@@ -16,7 +16,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas#c,canvas#fp3d{position:fixed;inset:0;width:100%;height:100%;display:block}canvas#fp3d.hidden{display:none}
-#hud.fp #bZoomIn,#hud.fp #bZoomOut{display:none}#bView{font-size:12px;font-weight:800;letter-spacing:.02em}
+#hud.fp #bZoomIn,#hud.fp #bZoomOut{display:none}#bView,#bNose{font-size:12px;font-weight:800;letter-spacing:.02em}#bNose.on{background:#f5c518;color:#14181c;border-color:#f5c518}
 .hidden{display:none!important}
 #hud{position:fixed;inset:0;pointer-events:none}
 .topbar{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -258,6 +258,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
     </div>
     <div class="right">
       <div class="chip time" id="hTime">0:00</div>
+      <button class="ib hidden" id="bNose" aria-label="Lock view on the nose wheel" title="Lock view on the nose wheel (N)">NW</button>
       <button class="ib" id="bView" aria-label="First person view" title="First person view (V)">3D</button>
       <button class="ib" id="bZoomOut" aria-label="Zoom out">−</button>
       <button class="ib" id="bZoomIn" aria-label="Zoom in">+</button>
@@ -500,8 +501,7 @@ MODELS.bj = makeSpriteModel({
   engL: [[330, 437], [278, 437], [280, 580], [330, 580]],
   fin: [[360.5, 605], [360.5, 701]]
 });
-// heavy aircraft resist swinging round: each turns only part of the way it's led on each step (10 Dec: 50% more resistant)
-MODELS.bj.swing = 0.75 / 1.5; MODELS.nb.swing = 1 / 1.5; MODELS.wb.swing = 1 / 1.5;
+MODELS.bj.swing = 0.75;   // the business jet is heavy on four main tyres, so it resists swinging round
 
 /* ---------- vehicles ---------- */
 // Tug: kinematic bicycle on rear axle. L wheelbase, h = hitch distance behind rear axle (negative = front hitch).
@@ -513,12 +513,13 @@ const TUGS = {
   tblPush:{ name: 'Towbarless tug', L: 3.4, h: -4.4, back: 1.2, front: 5.0, w: 3.4, cab: 'side', cradle: true, maxSteer: 50, rateMul: 1.3 },
   heavyPush:{ name: 'Heavy pushback tug', L: 3.4, h: -4.9, back: 1.4, front: 4.6, w: 2.8, cab: 'front', maxSteer: 40, soft: { rate: 0.52, curve: 1.6 } }   // 7 Dec: easier to steer (was rate 0.4, curve 2.0)
 };
+const TOWBAR_SWING = 0.6;   // 10 Dec: the towbar resists swinging (was free)
 const LINKS = {
   cart:   () => ({ kind: 'cart', d: 2.7, hb: 1.9, back: 1.6, front: 1.4, w: 1.6, limit: 80, jname: 'Drawbar angle' }),
   gpu:    () => ({ kind: 'gpu', d: 3.4, hb: 0, back: 1.3, front: 1.3, w: 1.6, limit: 80, jname: 'Drawbar angle' }),
   asu:    () => ({ kind: 'asu', d: 4.03, hb: 0, back: 1.98, front: 1.98, w: 2.34, limit: 80, jname: 'Drawbar angle' }),   // 20% bigger than the first version; drawbar still 2.05 m
   stairs: () => ({ kind: 'stairs', d: 2.8, hb: 0, back: 4.2, front: 1.6, w: 2.2, limit: 80, jname: 'Drawbar angle' }),
-  towbar: d => ({ kind: 'towbar', d, hb: 0, limit: 85, jname: 'Towbar angle' }),
+  towbar: d => ({ kind: 'towbar', d, hb: 0, limit: 85, jname: 'Towbar angle', swing: TOWBAR_SWING }),
   ac:     (m, limit) => ({ kind: 'ac', model: MODELS[m], d: MODELS[m].wb, hb: 0, limit, jname: 'Nose steer' })
 };
 
@@ -661,7 +662,7 @@ const LEVELS = [
       { t: 'ac', m: 'nb', x: 32, y: 30, th: 45 * DEG, liv: '#bf8700' }, { t: 'ac', m: 'nb', x: 77.5, y: 30, th: 45 * DEG, liv: '#0f766e' },
       { t: 'ac', m: 'nb', x: 124.5, y: 30, th: 45 * DEG, liv: '#9a3412' }, { t: 'ac', m: 'nb', x: 171.5, y: 30, th: 45 * DEG, liv: '#d1242f' }],
     // guide line: the jet's nose-wheel path, traced with the heavier business jet (1 Dec 2026)
-    lines: [{ pts: [[100, 122.5], [99.9, 119.3], [99.9, 116.1], [99.9, 112.9], [99.9, 109.7], [99.9, 106.6], [100, 103.6], [100.1, 100.6], [100.2, 97.6], [100.3, 94.6], [100.4, 91.5], [100.3, 88.5], [100.1, 85.5], [99.7, 82.5], [98.9, 79.6], [97.7, 76.9], [96.1, 74.3], [94.2, 71.9], [91.9, 70], [89.3, 68.6], [86.4, 67.7], [83.4, 67], [80.4, 66.8], [77.5, 67.3], [75.5, 67.5]] }]
+    lines: [{ pts: [[100, 122.5], [100, 119.4], [99.9, 116.4], [99.9, 113.4], [99.9, 110.4], [99.9, 107.3], [99.9, 104.3], [100, 101.3], [100, 98.3], [100, 95.3], [100, 92.3], [99.9, 89.3], [99.6, 86.3], [99.2, 83.3], [98.4, 80.4], [97.3, 77.6], [95.7, 75], [93.9, 72.7], [91.7, 70.6], [89.1, 69], [86.3, 68.1], [83.4, 67.4], [80.4, 66.8], [77.4, 67], [75.5, 67.5]] }]
   },
   {
     id: 'pushback-receive-1', name: 'Pushback Receive', preset: 'ac-push-towbar-bj', mode: 'ac-push-towbar', W: 200, H: 140, view: 55, zoom: 0.64, camRot: -90 * DEG, // starts two zoom-out steps (1 / 1.25²) further out
@@ -674,7 +675,7 @@ const LEVELS = [
       R(53, 113, 42.5, 54, { r: 0, label: 'BUILDING' }), { t: 'ac', m: 'bj', x: 135.5, y: 110, th: -90 * DEG, liv: '#bf8700' },
       R(178.5, 113, 42.5, 54, { r: 0, label: 'BUILDING' })],
     // guide line: the jet's nose-wheel path, traced with the heavier business jet (1 Dec 2026)
-    lines: [{ pts: [[145.5, 67.5], [142.3, 67.6], [139.2, 67.6], [136.1, 67.6], [133, 67.6], [129.9, 67.6], [126.9, 67.4], [123.9, 67.3], [120.9, 67.2], [117.9, 67.1], [114.9, 67.1], [111.8, 67.3], [108.9, 67.7], [106, 68.5], [103.3, 69.8], [100.9, 71.7], [98.9, 73.9], [97.4, 76.5], [96.7, 79.4], [96.6, 82.5], [96.7, 85.5], [96.8, 88.5], [97, 91.5], [97, 94.5], [97, 97.5]] }]
+    lines: [{ pts: [[145.5, 67.5], [142.3, 67.6], [139.2, 67.6], [136.1, 67.6], [133, 67.6], [129.9, 67.6], [126.9, 67.6], [123.9, 67.5], [120.8, 67.5], [117.8, 67.5], [114.8, 67.7], [111.8, 68], [108.9, 68.5], [106, 69.4], [103.3, 70.8], [101, 72.7], [99, 75], [97.5, 77.5], [96.7, 80.5], [96.7, 83.5], [96.7, 86.5], [96.8, 89.5], [97, 92.5], [97, 95.5], [97, 97.5]] }]
   },
   // Wavy Road (Aircraft pushback): push the business jet tail-first through a long winding cone route and onto its stand
   (() => {
@@ -704,7 +705,10 @@ const LEVELS = [
       { t: 'ac', m: 'nb', x: 32, y: 30, th: 45 * DEG, liv: '#bf8700' }, { t: 'ac', m: 'nb', x: 77.5, y: 30, th: 45 * DEG, liv: '#0f766e' },
       { t: 'ac', m: 'nb', x: 124.5, y: 30, th: 45 * DEG, liv: '#9a3412' }, { t: 'ac', m: 'nb', x: 171.5, y: 30, th: 45 * DEG, liv: '#d1242f' }],
     // guide line: the jet's nose-wheel path, traced with the heavier business jet (1 Dec 2026)
-    lines: [{ pts: [[100, 122.5], [100, 119.3], [100, 116.2], [100, 113], [100, 109.9], [100, 106.8], [100, 103.8], [100, 100.8], [100, 97.8], [100.1, 94.7], [100.1, 91.7], [100.1, 88.7], [100, 85.7], [99.7, 82.7], [98.9, 79.8], [97.6, 77.1], [96.3, 74.4], [94.4, 72], [91.9, 70.4], [89, 69.5], [86.2, 68.5], [83.4, 67.4], [80.4, 67], [77.4, 67.1], [75.5, 67.5]] }]
+    lines: [{ pts: [[100, 122.5], [100, 119.3], [100, 116.2], [100, 113], [100, 109.9], [100, 106.8], [100, 103.8], [100, 100.8],
+      [100, 97.7], [100.1, 94.7], [100.1, 91.7], [100.1, 88.7], [100, 85.7], [99.7, 82.7], [98.9, 79.8], [97.6, 77.1],
+      [96.3, 74.4], [94.4, 72], [91.9, 70.4], [89, 69.5], [86.2, 68.5], [83.4, 67.4], [80.4, 67], [77.4, 67.1],
+      [75.5, 67.5]] }]
   },
   {
     id: 'pushback-receive-1-tbl', name: 'Pushback Receive (Lektro)', preset: 'ac-push-tbl-bj', mode: 'ac-push-tbl', W: 200, H: 140, view: 55, zoom: 0.64, camRot: -90 * DEG, // starts two zoom-out steps (1 / 1.25²) further out
@@ -717,7 +721,10 @@ const LEVELS = [
       R(53, 113, 42.5, 54, { r: 0, label: 'BUILDING' }), { t: 'ac', m: 'bj', x: 135.5, y: 110, th: -90 * DEG, liv: '#bf8700' },
       R(178.5, 113, 42.5, 54, { r: 0, label: 'BUILDING' })],
     // guide line: the jet's nose-wheel path, traced with the heavier business jet (1 Dec 2026)
-    lines: [{ pts: [[145.5, 67.5], [142.4, 67.5], [139.3, 67.5], [136.3, 67.5], [133.2, 67.4], [130.1, 67.4], [127.1, 67.4], [124.1, 67.4], [121.1, 67.4], [118.1, 67.6], [115.1, 68.1], [112.2, 68.7], [109.3, 69.7], [106.5, 70.8], [104, 72.4], [101.8, 74.5], [100.3, 77.1], [99.2, 79.9], [98, 82.7], [97.1, 85.5], [96.6, 88.5], [96.6, 91.5], [97, 94.5], [97, 97.5]] }]
+    lines: [{ pts: [[145.5, 67.5], [142.3, 67.5], [139.1, 67.5], [135.9, 67.5], [132.7, 67.5], [129.5, 67.5], [126.4, 67.5], [123.4, 67.4],
+      [120.4, 67.4], [117.4, 67.4], [114.4, 67.6], [111.5, 68], [108.6, 68.9], [105.8, 70.1], [103.1, 71.5], [100.8, 73.4],
+      [99.1, 75.9], [97.7, 78.5], [97, 81.5], [96.9, 84.5], [96.7, 87.5], [96.8, 90.5], [97, 93.5], [97, 96.5],
+      [97, 97.5]] }]
   },
   // Wavy Road (Lektro): push the business jet tail-first through a long winding cone route and onto its stand
   (() => {
@@ -1039,6 +1046,7 @@ addEventListener('keydown', e => {
     if (k === 'KeyR') restart();
     if (k === 'KeyZ') resetView();
     if (k === 'KeyV') setFp(!G.fp);
+    if (k === 'KeyN' && noseLockAvail()) setNoseLock(!G.noseLock);
     if (k === 'Escape' || k === 'KeyP') pause();
   } else if (G.state === 'paused' && (k === 'Escape' || k === 'KeyP')) resume();
   if (k === 'Equal' || k === 'NumpadAdd') zoom(1.2);
@@ -1128,14 +1136,17 @@ function zoom(f) { G.zoomMul = clamp(G.zoomMul * f, 0.25, 2.8); }
 $('bZoomIn').onclick = () => zoom(1.25); $('bZoomOut').onclick = () => zoom(1 / 1.25);
 
 /* ---------- simulation ---------- */
+// how freely the towbar swings to follow the tractor's hitch each step (1 = freely; lower = stiffer)
 function updateChain() {
   const T = G.T, tg = G.tug;
   let hx = tg.x - T.h * Math.cos(tg.th), hy = tg.y - T.h * Math.sin(tg.th);
   for (const lk of G.links) {
     let dx = hx - lk.ax, dy = hy - lk.ay; const len = Math.hypot(dx, dy) || 1e-6; dx /= len; dy /= len;
     // a heavy aircraft turns only part of the way towards where its nose is being led on each step (model.swing < 1)
-    if (lk.kind === 'ac' && lk.model.swing && lk.phi != null) {
-      const ph = lk.phi + wrap(Math.atan2(dy, dx) - lk.phi) * lk.model.swing; dx = Math.cos(ph); dy = Math.sin(ph);
+    // and the towbar likewise resists swinging round on its pivots (lk.swing < 1)
+    const sw = lk.kind === 'ac' ? lk.model.swing : lk.swing;
+    if (sw && sw < 1 && lk.phi != null) {
+      const ph = lk.phi + wrap(Math.atan2(dy, dx) - lk.phi) * sw; dx = Math.cos(ph); dy = Math.sin(ph);
     }
     lk.hx = hx; lk.hy = hy; lk.ax = hx - dx * lk.d; lk.ay = hy - dy * lk.d; lk.phi = Math.atan2(dy, dx);
     hx = lk.ax - lk.hb * dx; hy = lk.ay - lk.hb * dy;
@@ -1225,6 +1236,15 @@ const COL = { grass: '#34502f', grass2: '#2f492b', apron: '#6c737a', slab: '#5b6
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function path(c, poly) { c.beginPath(); c.moveTo(poly[0][0], poly[0][1]); for (let i = 1; i < poly.length; i++) c.lineTo(poly[i][0], poly[i][1]); c.closePath(); }
 // The camera is locked to the middle of the tractor's body, so Q/E rotation always pivots around the tractor.
+// Nose-wheel lock: on aircraft pushback levels the view can follow the nose wheel instead of the tractor
+const noseLockAvail = () => !!G.L && /^ac-push/.test(G.L.mode || '') && G.links.length && G.links[G.links.length - 1].kind === 'ac';
+const noseLockOn = () => !!G.noseLock && noseLockAvail();
+function noseWheel() { const p = G.links[G.links.length - 1]; return { x: p.hx, y: p.hy }; }
+function setNoseLock(on) {
+  G.noseLock = !!on; try { localStorage.setItem('tcb_nose', G.noseLock ? '1' : '0'); } catch (e) {}
+  const b = $('bNose'); b.classList.toggle('on', G.noseLock); b.title = G.noseLock ? 'Nose-wheel lock on: tap to follow the tractor again (N)' : 'Lock view on the nose wheel (N)'; b.setAttribute('aria-label', b.title);
+}
+function updNoseBtn() { const v = noseLockAvail(), b = $('bNose'); if (b.classList.contains('hidden') === v) b.classList.toggle('hidden', !v); }
 function tugCentre() { const tg = G.tug, T = G.T, off = (T.front - T.back) / 2; return { x: tg.x + Math.cos(tg.th) * off, y: tg.y + Math.sin(tg.th) * off }; }
 function focusPoint() {
   const tg = G.tug, p = G.links[G.links.length - 1];
@@ -1931,6 +1951,7 @@ const CONTROLS = [
   ['Camera', [
     ['First person view (driver\u2019s seat)', '<kbd>V</kbd> or the <b>3D</b> button', 'The <b>3D</b> button (top right)'],
     ['Rotate view (first person: look left or right)', 'Hold <kbd>Q</kbd> or <kbd>E</kbd>', 'Hold <b>⟲</b> or <b>⟳</b>'],
+    ['Aircraft pushback: lock the view on the nose wheel', '<kbd>N</kbd> or the <b>NW</b> button', 'The <b>NW</b> button (top right)'],
     ['First person: look straight ahead again', '<kbd>Z</kbd> or click the compass', 'Tap the compass'],
     ['Reset view (north up)', '<kbd>Z</kbd> or click the compass', 'Tap the compass'],
     ['Zoom', '<kbd>+</kbd> <kbd>−</kbd>, mouse wheel or the <b>− +</b> buttons', 'The <b>− +</b> buttons (top right)']]],
@@ -1962,9 +1983,11 @@ $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
   ['10 Dec 2026', [
+    'The towbar now resists swinging on its pivots, so it follows the tractor more steadily. Towbar pushback guide lines retraced to match.',
+    'Aircraft swing resistance back to how it was (the 50% increase is undone), with the matching guide lines.',
+    'New: nose-wheel lock for aircraft pushback. Tap NW (or press N) to keep the view centred on the aircraft\u2019s nose wheel; in first person the driver keeps looking at it. Tap again to follow the tractor.',
     'First person: when you turn your head (Q/E or \u27f2 \u27f3) the view now stays there. Press Z or tap the compass to look straight ahead again.',
     'Phone steering wheel is much less sensitive: one and a half turns to full lock.',
-    'Aircraft are 50% more resistant to swinging round. Yellow guide lines on Pushback Launch and Pushback Receive retraced to match.',
     'First person, aircraft pushback: aircraft stand taller on their landing gear, so you can see under the nose to both main wheels.',
     'New: first person view. Press V or the 3D button to drive from the tractor\u2019s seat, with a rear-view mirror and the map in the corner. Hold Q or E (\u27f2 \u27f3 on phones) to look left or right. Press V or 2D to go back to the top-down view.',
     'Pushback Receive (towbar and Lektro) now starts with the camera turned 90° anticlockwise.',
@@ -3284,7 +3307,7 @@ const FP = (() => {
       gl.clearColor(SKY[0], SKY[1], SKY[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(um, false, mat); gl.uniform3fv(ue, eye); bindDraw(sBuf, sCount); bindDraw(dBuf, dyn.length / 9);
     };
-    const eye = eyePos(), yaw = G.tug.th + look, W = cvs.width, H = cvs.height, aspect = W / H;
+    const eye = eyePos(), yaw = heading(), W = cvs.width, H = cvs.height, aspect = W / H;
     // portrait phones: keep about 60° of view side to side, so you can still see what's beside you
     const fov = aspect < 1 ? Math.min(95 * DEG, 2 * Math.atan(Math.tan(30 * DEG) / aspect)) : 60 * DEG, pitch = (aspect < 1 ? 0 : -3) * DEG;
     const mainMat = camMat(eye, yaw, pitch, fov, aspect); lastView = { m: mainMat, w: cssW, h: cssH };
@@ -3307,6 +3330,8 @@ const FP = (() => {
     if (top + h > cssH * .6) return null;
     return { x: Math.round((cssW - w) / 2), y: Math.round(top), w: Math.round(w), h };
   }
+  // where the driver is looking: straight ahead plus any head turn, or at the nose wheel when it's locked
+  function heading() { if (noseLockOn()) { const e = eyePos(), n = noseWheel(); if (Math.hypot(n.x - e[0], n.y - e[1]) > .5) return Math.atan2(n.y - e[1], n.x - e[0]); } return G.tug.th + look; }
   const states = ['play', 'paused', 'result'];
   return {
     on: () => !!G.fp, active: () => !!G.fp && !!G.L && states.includes(G.state) && !failed,
@@ -3314,7 +3339,7 @@ const FP = (() => {
     draw, mirror: null,
     look: (dir, el) => { if (dir) look = clamp(look + dir * 110 * DEG * el, -170 * DEG, 170 * DEG); },   // the view stays where you turned it (Z or the compass re-centres it)
     resetLook: () => { look = 0; },
-    heading: () => G.tug.th + look,
+    heading,
     // world point -> screen point in the 3D view (null if behind the camera)
     project: (x, y, z) => { if (!lastView) return null; const m = lastView.m, X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Wc = m[3] * x + m[7] * y + m[11] * z + m[15];
       if (Wc < .3) return null; return { x: (X / Wc * .5 + .5) * lastView.w, y: (.5 - Y / Wc * .5) * lastView.h, d: Wc }; },
@@ -3330,6 +3355,8 @@ function setFp(on) {
   $('hud').classList.toggle('fp', G.fp); FP.resetLook(); if (!G.fp) FP.show(false);
 }
 $('bView').onclick = () => setFp(!G.fp);
+$('bNose').onclick = () => setNoseLock(!G.noseLock);
+try { if (localStorage.getItem('tcb_nose') === '1') setNoseLock(true); } catch (e) {}
 try { if (localStorage.getItem('tcb_fp') === '1') setFp(true); } catch (e) {}
 /* ---------- loop ---------- */
 let last = performance.now(), acc = 0; const DT = 1 / 120, ROT_SPEED = 100 * DEG;
@@ -3343,7 +3370,8 @@ function frame(now) {
     if (G.state === 'play' || G.state === 'result') hud();
   }
   if (G.state === 'intro') introTick(el);
-  else if (G.L && G.state !== 'editor') { const f = tugCentre(); G.cam.x = f.x; G.cam.y = f.y; }
+  else if (G.L && G.state !== 'editor') { const f = noseLockOn() ? noseWheel() : tugCentre(); G.cam.x = f.x; G.cam.y = f.y; }
+  updNoseBtn();
   if (!MenuScene.isOn()) render();
   requestAnimationFrame(frame);
 }
