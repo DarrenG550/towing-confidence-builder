@@ -1168,7 +1168,7 @@ function moverPoly(m) {
   return xform(rectPoly(-m.w / 2, m.w / 2, m.h / 2), x, y, th);
 }
 const PART_MSG = {
-  tug: o => `Your tug hit ${o}.`, cart: o => `A baggage cart clipped ${o}.`, gpu: o => `The GPU hit ${o}.`, stairs: o => `The stairs hit ${o}.`,
+  tug: o => `Your tug hit ${o}.`, cart: o => `A baggage cart clipped ${o}.`, gpu: o => `The GPU hit ${o}.`, asu: o => `The ACU hit ${o}.`, stairs: o => `The stairs hit ${o}.`,
   wing: o => `Wingtip strike on ${o}!`, tailplane: o => `The tailplane hit ${o}.`, engine: o => `Engine strike on ${o}!`, fuselage: o => `The fuselage hit ${o}.`
 };
 function collide() {
@@ -1177,7 +1177,7 @@ function collide() {
   const ms = G.movers.map(m => { const p = moverPoly(m); return { poly: p, b: bound(p), label: 'a moving vehicle' }; });
   for (const b of bs) for (const o of G.obs.concat(ms)) {
     if (Math.hypot(b.b.cx - o.b.cx, b.b.cy - o.b.cy) > b.b.r + o.b.r) continue;
-    if (sat(b.poly, o.poly)) return { msg: PART_MSG[b.part](o.label) };
+    if (sat(b.poly, o.poly)) return { msg: (PART_MSG[b.part] || (x => `You hit ${x}.`))(o.label) };   // fallback so a new part can never freeze the game
   }
   return null;
 }
@@ -1949,6 +1949,7 @@ $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
   ['10 Dec 2026', [
+    'Fixed: in the ACU levels, hitting a wall or cone froze the game. It now ends the attempt with a message, like every other crash.',
     'Aircraft tug wheels turn much further at full lock: towbar tug 45° (was 26°), heavy pushback tug 40° (was 20°), Lektro 35° when towing (was 18°) and 50° when pushing back (was 35°).']],
   ['7 Dec 2026', [
     'Aircraft tugs (towbar and Lektro) are easier to steer: the wheels respond about 30% quicker and small wheel movements count for more. The aircraft still resists swinging as before.',
