@@ -16,7 +16,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas#c,canvas#fp3d{position:fixed;inset:0;width:100%;height:100%;display:block}canvas#fp3d.hidden{display:none}
-#hud.fp #bZoomIn,#hud.fp #bZoomOut{display:none}#bView,#bNose{font-size:12px;font-weight:800;letter-spacing:.02em}#bNose.on{background:#f5c518;color:#14181c;border-color:#f5c518}
+#bView,#bNose{font-size:12px;font-weight:800;letter-spacing:.02em}#bNose.on{background:#f5c518;color:#14181c;border-color:#f5c518}
 .hidden{display:none!important}
 #hud{position:fixed;inset:0;pointer-events:none}
 .topbar{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -1132,7 +1132,7 @@ cv.addEventListener('pointermove', e => {
   const c = moverAt(e.clientX, e.clientY) >= 0 ? 'pointer' : ''; if (cv.style.cursor !== c) cv.style.cursor = c;
 });
 cv.addEventListener('wheel', e => { if (G.state === 'play') { e.preventDefault(); zoom(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }, { passive: false });
-function zoom(f) { G.zoomMul = clamp(G.zoomMul * f, 0.25, 2.8); }
+function zoom(f) { if (FP.active()) FP.zoom(f); else G.zoomMul = clamp(G.zoomMul * f, 0.25, 2.8); }   // in first person, zoom narrows or widens the view
 $('bZoomIn').onclick = () => zoom(1.25); $('bZoomOut').onclick = () => zoom(1 / 1.25);
 
 /* ---------- simulation ---------- */
@@ -1952,6 +1952,7 @@ const CONTROLS = [
     ['First person view (driver\u2019s seat)', '<kbd>V</kbd> or the <b>3D</b> button', 'The <b>3D</b> button (top right)'],
     ['Rotate view (first person: look left or right)', 'Hold <kbd>Q</kbd> or <kbd>E</kbd>', 'Hold <b>⟲</b> or <b>⟳</b>'],
     ['Aircraft pushback: lock the view on the nose wheel', '<kbd>N</kbd> or the <b>NW</b> button', 'The <b>NW</b> button (top right)'],
+    ['First person: zoom in or out', '<kbd>+</kbd> / <kbd>−</kbd> buttons or the mouse wheel', 'The <b>+</b> and <b>−</b> buttons'],
     ['First person: look straight ahead again', '<kbd>Z</kbd> or click the compass', 'Tap the compass'],
     ['Reset view (north up)', '<kbd>Z</kbd> or click the compass', 'Tap the compass'],
     ['Zoom', '<kbd>+</kbd> <kbd>−</kbd>, mouse wheel or the <b>− +</b> buttons', 'The <b>− +</b> buttons (top right)']]],
@@ -1983,6 +1984,7 @@ $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
   ['10 Dec 2026', [
+    'First person: the + and \u2212 buttons (and the mouse wheel) now zoom the driver\u2019s view in and out.',
     'The towbar now resists swinging on its pivots, so it follows the tractor more steadily. Towbar pushback guide lines retraced to match.',
     'Aircraft swing resistance back to how it was (the 50% increase is undone), with the matching guide lines.',
     'New: nose-wheel lock for aircraft pushback. Tap NW (or press N) to keep the view centred on the aircraft\u2019s nose wheel; in first person the driver keeps looking at it. Tap again to follow the tractor.',
@@ -3077,7 +3079,7 @@ void main(){
 // World axes: x east, y south (as on the map), z up. Everything is built from the same level data and collision
 // shapes as the top-down view, so what you can hit in 3D is exactly what you can hit on the map.
 const FP = (() => {
-  const cvs = $('fp3d'); let lastView = null, gl = null, prog = null, failed = false, sBuf = null, dBuf = null, sCount = 0, sceneKey = null, look = 0;
+  const cvs = $('fp3d'); let fpZoom = 1, lastView = null, gl = null, prog = null, failed = false, sBuf = null, dBuf = null, sCount = 0, sceneKey = null, look = 0;
   const VS = `attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform mat4 m;uniform vec3 eye;varying vec3 vc;varying float vd;
     void main(){vec3 L=normalize(vec3(-.45,-.35,.82));float d=abs(dot(normalize(n),L));vc=c*(.5+.55*d);vd=distance(p,eye);gl_Position=m*vec4(p,1.);}`;
   const FS = `precision mediump float;varying vec3 vc;varying float vd;uniform vec3 fog;uniform float fogD;
@@ -3309,7 +3311,7 @@ const FP = (() => {
     };
     const eye = eyePos(), yaw = heading(), W = cvs.width, H = cvs.height, aspect = W / H;
     // portrait phones: keep about 60° of view side to side, so you can still see what's beside you
-    const fov = aspect < 1 ? Math.min(95 * DEG, 2 * Math.atan(Math.tan(30 * DEG) / aspect)) : 60 * DEG, pitch = (aspect < 1 ? 0 : -3) * DEG;
+    const fov0 = aspect < 1 ? Math.min(95 * DEG, 2 * Math.atan(Math.tan(30 * DEG) / aspect)) : 60 * DEG, fov = 2 * Math.atan(Math.tan(fov0 / 2) / fpZoom), pitch = (aspect < 1 ? 0 : -3) * DEG;
     const mainMat = camMat(eye, yaw, pitch, fov, aspect); lastView = { m: mainMat, w: cssW, h: cssH };
     pass(0, 0, W, H, mainMat, eye);
     // rear-view mirror (mirrored left to right, like a real one)
@@ -3340,6 +3342,7 @@ const FP = (() => {
     look: (dir, el) => { if (dir) look = clamp(look + dir * 110 * DEG * el, -170 * DEG, 170 * DEG); },   // the view stays where you turned it (Z or the compass re-centres it)
     resetLook: () => { look = 0; },
     heading,
+    zoom: f => { fpZoom = clamp(fpZoom * f, 0.65, 4); },
     // world point -> screen point in the 3D view (null if behind the camera)
     project: (x, y, z) => { if (!lastView) return null; const m = lastView.m, X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Wc = m[3] * x + m[7] * y + m[11] * z + m[15];
       if (Wc < .3) return null; return { x: (X / Wc * .5 + .5) * lastView.w, y: (.5 - Y / Wc * .5) * lastView.h, d: Wc }; },
