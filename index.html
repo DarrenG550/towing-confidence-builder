@@ -23,7 +23,9 @@ canvas#c,canvas#fp3d{position:fixed;inset:0;width:100%;height:100%;display:block
 .chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:13px;line-height:1.35}
 .chip .t{font-weight:700}
 .chip .m{color:var(--mut);font-size:12px}
-.right{display:flex;gap:6px;align-items:center}
+.right{display:flex;gap:6px;align-items:center}#viewBtns{display:flex;gap:inherit;align-items:center}
+/* narrow portrait phones: the top row can't fit everything, so NW and 3D stack under the compass */
+@media (max-width:560px){#viewBtns{position:fixed;right:10px;top:250px;flex-direction:column;gap:6px}}
 .time{font-variant-numeric:tabular-nums;font-weight:700;min-width:64px;text-align:center}
 #bQuickRestart{font-size:20px}#bQuickRestart.ask{font-size:12px;font-weight:900;background:var(--y);color:#111;border-color:var(--y)}
 .ib{pointer-events:auto;background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:10px;width:38px;height:38px;font-size:17px;cursor:pointer;display:grid;place-items:center;padding:0}
@@ -258,8 +260,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
     </div>
     <div class="right">
       <div class="chip time" id="hTime">0:00</div>
-      <button class="ib hidden" id="bNose" aria-label="Lock view on the nose wheel" title="Lock view on the nose wheel (N)">NW</button>
-      <button class="ib" id="bView" aria-label="First person view" title="First person view (V)">3D</button>
+      <div id="viewBtns"><button class="ib hidden" id="bNose" aria-label="Lock view on the nose wheel" title="Lock view on the nose wheel (N)">NW</button><button class="ib" id="bView" aria-label="First person view" title="First person view (V)">3D</button></div>
       <button class="ib" id="bZoomOut" aria-label="Zoom out">−</button>
       <button class="ib" id="bZoomIn" aria-label="Zoom in">+</button>
       <button class="ib hidden" id="bQuickRestart" aria-label="Restart level" title="Restart level">↻</button>
@@ -1244,7 +1245,21 @@ function setNoseLock(on) {
   G.noseLock = !!on; try { localStorage.setItem('tcb_nose', G.noseLock ? '1' : '0'); } catch (e) {}
   const b = $('bNose'); b.classList.toggle('on', G.noseLock); b.title = G.noseLock ? 'Nose-wheel lock on: tap to follow the tractor again (N)' : 'Lock view on the nose wheel (N)'; b.setAttribute('aria-label', b.title);
 }
-function updNoseBtn() { const v = noseLockAvail(), b = $('bNose'); if (b.classList.contains('hidden') === v) b.classList.toggle('hidden', !v); }
+function placeViewBtns() { const v = $('viewBtns'); if (!G.L || innerWidth > 560) { if (v.style.top) v.style.top = ''; return; } const t = Math.round(compassPos().y + 19 + 10) + 'px'; if (v.style.top !== t) v.style.top = t; }
+function updNoseBtn() { placeViewBtns(); const v = noseLockAvail(), b = $('bNose'); if (b.classList.contains('hidden') === v) b.classList.toggle('hidden', !v); }
+// Aircraft levels: a straight yellow centreline through the target stand, along the aircraft's parked heading,
+// running out to the edge of the apron both ways
+function targetLine(L) {
+  const p = G.links.length && G.links[G.links.length - 1]; if (!p || p.kind !== 'ac' || !L.target) return null;
+  const t = L.target, c = Math.cos(t.th), s = Math.sin(t.th), m = 1;
+  let lo = -1e4, hi = 1e4;
+  for (const [o, d, mn, mx] of [[t.x, c, m, L.W - m], [t.y, s, m, L.H - m]]) {
+    if (Math.abs(d) < 1e-9) { if (o < mn || o > mx) return null; continue; }
+    let a = (mn - o) / d, b = (mx - o) / d; if (a > b) [a, b] = [b, a]; lo = Math.max(lo, a); hi = Math.min(hi, b);
+  }
+  return hi > lo ? [[t.x + c * lo, t.y + s * lo], [t.x + c * hi, t.y + s * hi]] : null;
+}
+function allLines(L) { const tl = targetLine(L); return tl ? (L.lines || []).concat([{ pts: tl, w: .25 }]) : (L.lines || []); }
 function tugCentre() { const tg = G.tug, T = G.T, off = (T.front - T.back) / 2; return { x: tg.x + Math.cos(tg.th) * off, y: tg.y + Math.sin(tg.th) * off }; }
 function focusPoint() {
   const tg = G.tug, p = G.links[G.links.length - 1];
@@ -1473,7 +1488,7 @@ function render() {
   for (const d of L.deco || []) if (d.t === 'floor') { ctx.fillStyle = '#596067'; ctx.fillRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0); }
   // markings
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const ln of L.lines || []) {
+  for (const ln of allLines(L)) {
     ctx.strokeStyle = ln.c === 'w' ? COL.white : ln.c === 'r' ? COL.red : COL.yellow; ctx.lineWidth = ln.w || .22; ctx.setLineDash(ln.dash || []);
     ctx.beginPath(); ln.pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
   }
@@ -1984,6 +1999,9 @@ $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
   ['10 Dec 2026', [
+    'Aircraft levels: a straight yellow centreline now runs through the target stand along the parked heading, out to the edge of the apron (2D and 3D).',
+    'First person: detailed round wheels on aircraft and tractors. The nose wheels turn as you steer, with an orange pointer showing which way they face.',
+    'First person: aircraft now have winglets, with a green navigation light on the right (starboard) wingtip and a red one on the left (port).',
     'First person: the + and \u2212 buttons (and the mouse wheel) now zoom the driver\u2019s view in and out.',
     'The towbar now resists swinging on its pivots, so it follows the tractor more steadily. Towbar pushback guide lines retraced to match.',
     'Aircraft swing resistance back to how it was (the 50% increase is undone), with the matching guide lines.',
@@ -3159,7 +3177,7 @@ const FP = (() => {
   }
 
   /* aircraft, built from the model's own outline (local: +x forward from the main gear, +y right) */
-  function aircraft(m, M, X, Y, TH, liv) {
+  function aircraft(m, M, X, Y, TH, liv, noseSteer) {
     const k = M.len / 37.6, c = Math.cos(TH), s = Math.sin(TH), W = (x, y, z) => [X + x * c - y * s, Y + x * s + y * c, z];
     const white = hex('#e9edf0'), grey = hex('#c3cbd2'), dark = hex('#3a4148'), tyre = hex('#16191c'), finCol = liv ? hex(liv) : white;
     // fuselage: a tube whose width follows the outline
@@ -3179,6 +3197,18 @@ const FP = (() => {
     const tTail = !!M.fin, zw = zc - R * rh * .55;
     const plate = (P, z0, z1, col) => { const Q = P.map(([x, y]) => W(x, y, 0)).map(p => [p[0], p[1]]); m.prism(Q, z0, z1, col); };
     plate(M.wR, zw, zw + .3 * k, grey); plate(M.wL, zw, zw + .3 * k, grey);
+    // winglets at each wingtip, with navigation lights: green on the right (starboard), red on the left (port)
+    for (const [Wg, sd] of [[M.wR, 1], [M.wL, -1]]) {
+      let tip = Wg[0]; for (const p of Wg) if (Math.abs(p[1]) > Math.abs(tip[1])) tip = p;
+      const yt = tip[1], xs = Wg.filter(p => Math.abs(Math.abs(p[1]) - Math.abs(yt)) < .6 * k).map(p => p[0]);
+      const xF = Math.max(...xs, tip[0] + .4 * k), xB = Math.min(...xs, tip[0] - 1.2 * k), ch = xF - xB, hgt = 1.6 * k, t = .14 * k, z0 = zw + .3 * k;
+      const P = [[xF, z0], [xB, z0], [xB - ch * .35, z0 + hgt], [xB + ch * .15, z0 + hgt]];
+      for (const e of [-t / 2, t / 2]) m.quad(...P.map(([x, z]) => W(x, yt + e, z)), grey);
+      m.quad(W(P[2][0], yt - t / 2, P[2][1]), W(P[3][0], yt - t / 2, P[3][1]), W(P[3][0], yt + t / 2, P[3][1]), W(P[2][0], yt + t / 2, P[2][1]), grey);
+      const lc = sd > 0 ? [.25, 1.9, .5] : [2.0, .25, .25], lx = xF - .1 * k, lz = z0 + .1 * k, r = .2 * Math.max(.8, k);
+      const C = W(lx, yt + sd * .12 * k, lz);
+      m.box(C[0], C[1], TH, -r, r, r, lz - r, lz + r, lc, lc);
+    }
     // fin
     let fx0, fx1; if (M.fin) { fx0 = Math.max(M.fin[0][0], M.fin[1][0]); fx1 = Math.min(M.fin[0][0], M.fin[1][0]); } else { fx0 = M.tail + M.len * .2; fx1 = M.tail + M.len * .015; }
     const fh = (tTail ? .2 : .18) * M.len, ft = .3 * k, zf = zc + R * rh * .6, chord = fx0 - fx1, sweep = chord * .75;
@@ -3199,21 +3229,45 @@ const FP = (() => {
       }
     }
     // landing gear: nose leg at the nose wheel, main legs at the main gear
-    const leg = (x, y, zTop) => { m.box(...W(x, y, 0).slice(0, 2), TH, -.12 * k, .12 * k, .1 * k, .45 * k, zTop, hex('#8c949b')); m.box(...W(x, y, 0).slice(0, 2), TH, -.45 * k, .45 * k, .22 * k, 0, .9 * k, tyre); };
-    leg(M.wb, 0, zc - R * rh); const my = Math.max(R * 1.1, 1.2 * k); leg(0, my, zw); leg(0, -my, zw);
+    // landing gear: a strut down to an axle with twin round tyres. The nose pair turns with the towbar / tug,
+    // so you can see the nose-wheel angle while you steer.
+    const strut = hex('#8c949b'), kk = Math.max(.8, k);
+    const gear = (x, y, zTop, r, steer, nose) => {
+      const p = W(x, y, 0), yaw = TH + steer, cs = Math.cos(yaw), sn = Math.sin(yaw), half = r * .55, gap = r * .62;
+      m.box(p[0], p[1], TH, -.11 * kk, .11 * kk, .11 * kk, r, zTop, strut);                          // strut
+      m.box(p[0], p[1], yaw, -.08 * kk, .08 * kk, gap + half, r - .07 * kk, r + .07 * kk, strut);    // axle
+      if (nose) { m.box(p[0], p[1], yaw, -.05 * kk, r * 2.4, .06 * kk, r * 2.05, r * 2.2, hex('#ff8a1f')); m.box(p[0], p[1], yaw, r * 1.9, r * 2.4, .18 * kk, r * 2.05, r * 2.2, hex('#ff8a1f')); }   // orange pointer above the nose wheels: which way they face
+      for (const sd of [1, -1]) wheel3(m, p[0] - sn * sd * gap, p[1] + cs * sd * gap, yaw, r, half);
+    };
+    gear(M.wb, 0, zc - R * rh, .38 * kk, noseSteer || 0, true);
+    const my = Math.max(R * 1.1, 1.2 * k); gear(0, my, zw, .5 * kk, 0); gear(0, -my, zw, .5 * kk, 0);
   }
 
+  // a round tyre with a rim and hub, rolling along `yaw`, centred at (x, y), radius r, width w
+  function wheel3(m, x, y, yaw, r, w) {
+    const f = [Math.cos(yaw), Math.sin(yaw)], sd = [-Math.sin(yaw), Math.cos(yaw)], N = 18, tyre = hex('#1a1d21'), tread = hex('#26292e'), rim = hex('#c9ced3'), hub = hex('#6c757d');
+    const P = (a, off, rr) => [x + f[0] * Math.cos(a) * rr + sd[0] * off, y + f[1] * Math.cos(a) * rr + sd[1] * off, r + Math.sin(a) * rr];
+    for (let i = 0; i < N; i++) {
+      const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, n0 = [f[0] * Math.cos(a0), f[1] * Math.cos(a0), Math.sin(a0)], n1 = [f[0] * Math.cos(a1), f[1] * Math.cos(a1), Math.sin(a1)];
+      m.quadN([P(a0, -w / 2, r), P(a0, w / 2, r), P(a1, w / 2, r), P(a1, -w / 2, r)], [n0, n0, n1, n1], i % 2 ? tyre : tread);
+      for (const o of [-w / 2, w / 2]) { m.quad(P(a0, o, r), P(a1, o, r), P(a1, o, r * .62), P(a0, o, r * .62), tyre); m.quad(P(a0, o * 1.02, r * .62), P(a1, o * 1.02, r * .62), P(a1, o * 1.02, r * .25), P(a0, o * 1.02, r * .25), rim); m.tri(P(a0, o * 1.05, r * .25), P(a1, o * 1.05, r * .25), P(0, o * 1.05, 0), hub); }
+    }
+  }
   function tug(m, T, tg) {
     const yel = hex('#f2c21b'), blk = hex('#16191c'), wy = T.w / 2 - .25, wr = .42;
-    m.box(tg.x, tg.y, tg.th, -T.back, T.front, T.w / 2, .35, T.cradle ? .95 : 1.15, yel, hex('#a87d0c'));   // darker top so the bonnet doesn't blend with yellow lines
-    const wheel = (lx, ly, steer) => { const c = Math.cos(tg.th), s = Math.sin(tg.th); m.box(tg.x + lx * c - ly * s, tg.y + lx * s + ly * c, tg.th + steer, -wr, wr, .17, 0, wr * 2, blk); };
+    if (T.cradle) {   // towbarless: leave the cradle open so you can see the nose wheel sitting in it
+      const cx = -T.h, open0 = cx - 1.1, gw = .85;
+      m.box(tg.x, tg.y, tg.th, -T.back, open0, T.w / 2, .35, .95, yel, hex('#a87d0c'));
+      for (const sd of [1, -1]) { const c = Math.cos(tg.th), s = Math.sin(tg.th), oy = sd * (gw + (T.w / 2 - gw) / 2); m.box(tg.x - oy * s, tg.y + oy * c, tg.th, open0, T.front, (T.w / 2 - gw) / 2, .35, .95, yel, hex('#a87d0c')); }
+      m.box(tg.x, tg.y, tg.th, open0, T.front, gw, .1, .2, hex('#3a4148'));   // cradle floor
+    } else m.box(tg.x, tg.y, tg.th, -T.back, T.front, T.w / 2, .35, 1.15, yel, hex('#a87d0c'));   // darker top so the bonnet doesn't blend with yellow lines
+    const wheel = (lx, ly, steer) => { const c = Math.cos(tg.th), s = Math.sin(tg.th); wheel3(m, tg.x + lx * c - ly * s, tg.y + lx * s + ly * c, tg.th + steer, wr, .34); };
     for (const sd of [1, -1]) { wheel(0, sd * wy, 0); wheel(T.L, sd * wy, tg.steer); }
   }
   function link(m, lk) {
-    if (lk.kind === 'ac') return aircraft(m, lk.model, lk.ax, lk.ay, lk.phi, '#f5c518');
+    if (lk.kind === 'ac') return aircraft(m, lk.model, lk.ax, lk.ay, lk.phi, '#f5c518', -(lk.rel || 0));   // nose wheel lines up with the towbar or tug
     if (lk.kind === 'towbar') {
       m.strip([lk.ax, lk.ay], [lk.hx, lk.hy], .22, .55, hex('#d9a514'));
-      m.box(lk.ax, lk.ay, lk.phi, -.3, .3, .55, .15, .55, hex('#222'));
       return;
     }
     const fx = lk.ax + Math.cos(lk.phi) * lk.front, fy = lk.ay + Math.sin(lk.phi) * lk.front;
@@ -3235,7 +3289,7 @@ const FP = (() => {
     m.poly([[0, 0], [L.W, 0], [L.W, L.H], [0, L.H]], 0, apron);
     for (let i = 0; i * 7.5 < L.W; i++) for (let j = 0; j * 7.5 < L.H; j++) if ((i + j) % 2) { const x = i * 7.5, y = j * 7.5, x1 = Math.min(L.W, x + 7.5), y1 = Math.min(L.H, y + 7.5); m.poly([[x, y], [x1, y], [x1, y1], [x, y1]], .005, slab); }
     for (const d of L.deco || []) if (d.t === 'floor') m.poly([[d.x0, d.y0], [d.x1, d.y0], [d.x1, d.y1], [d.x0, d.y1]], .008, hex('#596067'));
-    for (const ln of L.lines || []) m.line(ln.pts, Math.max(.18, ln.w || .22), .02, hex(ln.c === 'w' ? COL.white : ln.c === 'r' ? COL.red : COL.yellow), ln.dash);
+    for (const ln of allLines(L)) m.line(ln.pts, Math.max(.18, ln.w || .22), .02, hex(ln.c === 'w' ? COL.white : ln.c === 'r' ? COL.red : COL.yellow), ln.dash);
     // target: the load's outline marked on the ground in green
     const t = L.target, p = G.links[G.links.length - 1], green = hex('#3ddc84');
     const outline = P => m.line([...P, P[0]], .2, .03, green);
@@ -3312,7 +3366,9 @@ const FP = (() => {
     const eye = eyePos(), yaw = heading(), W = cvs.width, H = cvs.height, aspect = W / H;
     // portrait phones: keep about 60° of view side to side, so you can still see what's beside you
     const fov0 = aspect < 1 ? Math.min(95 * DEG, 2 * Math.atan(Math.tan(30 * DEG) / aspect)) : 60 * DEG, fov = 2 * Math.atan(Math.tan(fov0 / 2) / fpZoom), pitch = (aspect < 1 ? 0 : -3) * DEG;
-    const mainMat = camMat(eye, yaw, pitch, fov, aspect); lastView = { m: mainMat, w: cssW, h: cssH };
+    // nose-wheel lock also tilts the view down to the wheel when it's close (e.g. beside you in a Lektro)
+    let pt = pitch; if (noseLockOn()) { const n = noseWheel(), d = Math.hypot(n.x - eye[0], n.y - eye[1]); pt = Math.max(-50 * DEG, Math.min(pitch, Math.atan2(.4 - eye[2], d))); }
+    const mainMat = camMat(eye, yaw, pt, fov, aspect); lastView = { m: mainMat, w: cssW, h: cssH };
     pass(0, 0, W, H, mainMat, eye);
     // rear-view mirror (mirrored left to right, like a real one)
     const mr = mirrorRect(cssW, cssH); FP.mirror = mr;
