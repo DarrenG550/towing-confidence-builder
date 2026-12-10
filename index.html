@@ -503,10 +503,10 @@ MODELS.bj.swing = 0.75;   // the business jet is heavy on four main tyres, so it
 const TUGS = {
   bag:   { name: 'Baggage tractor', L: 1.9, h: 0.9, back: 0.8, front: 2.9, w: 1.5, cab: 'front', maxSteer: 30 },
   bagPush: { name: 'Baggage tractor (front hitch)', L: 1.9, h: -3.1, back: 0.8, front: 2.9, w: 1.5, cab: 'front', maxSteer: 24, steerRate: 0.6 },
-  towbar:{ name: 'Towbar tug', L: 3.0, h: 1.4, back: 1.2, front: 4.4, w: 2.4, cab: 'front', maxSteer: 26, soft: { rate: 0.65, curve: 1.6 } },   // 7 Dec: easier to steer (was rate 0.5, curve 2.0)
-  tbl:   { name: 'Towbarless tug', L: 3.4, h: 1.0, back: 2.0, front: 4.6, w: 3.4, cab: 'side', cradle: true, maxSteer: 18, rateMul: 1.3 },
-  tblPush:{ name: 'Towbarless tug', L: 3.4, h: -4.4, back: 1.2, front: 5.0, w: 3.4, cab: 'side', cradle: true, maxSteer: 35, rateMul: 1.3 },
-  heavyPush:{ name: 'Heavy pushback tug', L: 3.4, h: -4.9, back: 1.4, front: 4.6, w: 2.8, cab: 'front', maxSteer: 20, soft: { rate: 0.52, curve: 1.6 } }   // 7 Dec: easier to steer (was rate 0.4, curve 2.0)
+  towbar:{ name: 'Towbar tug', L: 3.0, h: 1.4, back: 1.2, front: 4.4, w: 2.4, cab: 'front', maxSteer: 45, soft: { rate: 0.65, curve: 1.6 } },   // 7 Dec: easier to steer (was rate 0.5, curve 2.0)
+  tbl:   { name: 'Towbarless tug', L: 3.4, h: 1.0, back: 2.0, front: 4.6, w: 3.4, cab: 'side', cradle: true, maxSteer: 35, rateMul: 1.3 },
+  tblPush:{ name: 'Towbarless tug', L: 3.4, h: -4.4, back: 1.2, front: 5.0, w: 3.4, cab: 'side', cradle: true, maxSteer: 50, rateMul: 1.3 },
+  heavyPush:{ name: 'Heavy pushback tug', L: 3.4, h: -4.9, back: 1.4, front: 4.6, w: 2.8, cab: 'front', maxSteer: 40, soft: { rate: 0.52, curve: 1.6 } }   // 7 Dec: easier to steer (was rate 0.4, curve 2.0)
 };
 const LINKS = {
   cart:   () => ({ kind: 'cart', d: 2.7, hb: 1.9, back: 1.6, front: 1.4, w: 1.6, limit: 80, jname: 'Drawbar angle' }),
@@ -1948,6 +1948,8 @@ function controlsScreen() {
 $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
+  ['10 Dec 2026', [
+    'Aircraft tug wheels turn much further at full lock: towbar tug 45° (was 26°), heavy pushback tug 40° (was 20°), Lektro 35° when towing (was 18°) and 50° when pushing back (was 35°).']],
   ['7 Dec 2026', [
     'Aircraft tugs (towbar and Lektro) are easier to steer: the wheels respond about 30% quicker and small wheel movements count for more. The aircraft still resists swinging as before.',
     'New business jet model: a fresh top-down drawing, 30 m long with a 30 m wingspan.']],
