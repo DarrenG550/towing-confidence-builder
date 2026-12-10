@@ -500,7 +500,8 @@ MODELS.bj = makeSpriteModel({
   engL: [[330, 437], [278, 437], [280, 580], [330, 580]],
   fin: [[360.5, 605], [360.5, 701]]
 });
-MODELS.bj.swing = 0.75;   // the business jet is heavy on four main tyres, so it resists swinging round
+// heavy aircraft resist swinging round: each turns only part of the way it's led on each step (10 Dec: 50% more resistant)
+MODELS.bj.swing = 0.75 / 1.5; MODELS.nb.swing = 1 / 1.5; MODELS.wb.swing = 1 / 1.5;
 
 /* ---------- vehicles ---------- */
 // Tug: kinematic bicycle on rear axle. L wheelbase, h = hitch distance behind rear axle (negative = front hitch).
@@ -660,10 +661,7 @@ const LEVELS = [
       { t: 'ac', m: 'nb', x: 32, y: 30, th: 45 * DEG, liv: '#bf8700' }, { t: 'ac', m: 'nb', x: 77.5, y: 30, th: 45 * DEG, liv: '#0f766e' },
       { t: 'ac', m: 'nb', x: 124.5, y: 30, th: 45 * DEG, liv: '#9a3412' }, { t: 'ac', m: 'nb', x: 171.5, y: 30, th: 45 * DEG, liv: '#d1242f' }],
     // guide line: the jet's nose-wheel path, traced with the heavier business jet (1 Dec 2026)
-    lines: [{ pts: [[100, 122.5], [100, 119.3], [99.9, 116.1], [99.9, 112.9], [100, 109.8], [100, 106.6], [100.1, 103.6], [100.2, 100.6],
-      [100.3, 97.6], [100.3, 94.6], [100.3, 91.6], [100.2, 88.6], [100, 85.6], [99.5, 82.6], [98.7, 79.7], [97.5, 76.9],
-      [95.9, 74.3], [94.1, 71.9], [91.9, 69.9], [89.2, 68.5], [86.4, 67.5], [83.4, 66.9], [80.4, 66.9], [77.5, 67.3],
-      [75.5, 67.5]] }]
+    lines: [{ pts: [[100, 122.5], [99.9, 119.3], [99.9, 116.1], [99.9, 112.9], [99.9, 109.7], [99.9, 106.6], [100, 103.6], [100.1, 100.6], [100.2, 97.6], [100.3, 94.6], [100.4, 91.5], [100.3, 88.5], [100.1, 85.5], [99.7, 82.5], [98.9, 79.6], [97.7, 76.9], [96.1, 74.3], [94.2, 71.9], [91.9, 70], [89.3, 68.6], [86.4, 67.7], [83.4, 67], [80.4, 66.8], [77.5, 67.3], [75.5, 67.5]] }]
   },
   {
     id: 'pushback-receive-1', name: 'Pushback Receive', preset: 'ac-push-towbar-bj', mode: 'ac-push-towbar', W: 200, H: 140, view: 55, zoom: 0.64, camRot: -90 * DEG, // starts two zoom-out steps (1 / 1.25²) further out
@@ -676,10 +674,7 @@ const LEVELS = [
       R(53, 113, 42.5, 54, { r: 0, label: 'BUILDING' }), { t: 'ac', m: 'bj', x: 135.5, y: 110, th: -90 * DEG, liv: '#bf8700' },
       R(178.5, 113, 42.5, 54, { r: 0, label: 'BUILDING' })],
     // guide line: the jet's nose-wheel path, traced with the heavier business jet (1 Dec 2026)
-    lines: [{ pts: [[145.5, 67.5], [142.3, 67.5], [139.2, 67.5], [136, 67.4], [132.9, 67.4], [129.7, 67.3], [126.7, 67.2], [123.7, 67.2],
-      [120.7, 67.2], [117.7, 67.3], [114.7, 67.6], [111.7, 68.1], [108.8, 68.9], [106.1, 70.1], [103.5, 71.7], [101.1, 73.6],
-      [99.2, 75.9], [97.9, 78.6], [97, 81.5], [96.6, 84.5], [96.7, 87.5], [96.8, 90.5], [96.9, 93.5], [97, 96.5],
-      [97, 97.5]] }]
+    lines: [{ pts: [[145.5, 67.5], [142.3, 67.6], [139.2, 67.6], [136.1, 67.6], [133, 67.6], [129.9, 67.6], [126.9, 67.4], [123.9, 67.3], [120.9, 67.2], [117.9, 67.1], [114.9, 67.1], [111.8, 67.3], [108.9, 67.7], [106, 68.5], [103.3, 69.8], [100.9, 71.7], [98.9, 73.9], [97.4, 76.5], [96.7, 79.4], [96.6, 82.5], [96.7, 85.5], [96.8, 88.5], [97, 91.5], [97, 94.5], [97, 97.5]] }]
   },
   // Wavy Road (Aircraft pushback): push the business jet tail-first through a long winding cone route and onto its stand
   (() => {
@@ -709,10 +704,7 @@ const LEVELS = [
       { t: 'ac', m: 'nb', x: 32, y: 30, th: 45 * DEG, liv: '#bf8700' }, { t: 'ac', m: 'nb', x: 77.5, y: 30, th: 45 * DEG, liv: '#0f766e' },
       { t: 'ac', m: 'nb', x: 124.5, y: 30, th: 45 * DEG, liv: '#9a3412' }, { t: 'ac', m: 'nb', x: 171.5, y: 30, th: 45 * DEG, liv: '#d1242f' }],
     // guide line: the jet's nose-wheel path, traced with the heavier business jet (1 Dec 2026)
-    lines: [{ pts: [[100, 122.5], [100, 119.3], [100, 116.2], [100, 113], [100, 109.9], [100, 106.8], [100, 103.8], [100, 100.8],
-      [100, 97.7], [100.1, 94.7], [100.1, 91.7], [100.1, 88.7], [100, 85.7], [99.7, 82.7], [98.9, 79.8], [97.6, 77.1],
-      [96.3, 74.4], [94.4, 72], [91.9, 70.4], [89, 69.5], [86.2, 68.5], [83.4, 67.4], [80.4, 67], [77.4, 67.1],
-      [75.5, 67.5]] }]
+    lines: [{ pts: [[100, 122.5], [100, 119.3], [100, 116.2], [100, 113], [100, 109.9], [100, 106.8], [100, 103.8], [100, 100.8], [100, 97.8], [100.1, 94.7], [100.1, 91.7], [100.1, 88.7], [100, 85.7], [99.7, 82.7], [98.9, 79.8], [97.6, 77.1], [96.3, 74.4], [94.4, 72], [91.9, 70.4], [89, 69.5], [86.2, 68.5], [83.4, 67.4], [80.4, 67], [77.4, 67.1], [75.5, 67.5]] }]
   },
   {
     id: 'pushback-receive-1-tbl', name: 'Pushback Receive (Lektro)', preset: 'ac-push-tbl-bj', mode: 'ac-push-tbl', W: 200, H: 140, view: 55, zoom: 0.64, camRot: -90 * DEG, // starts two zoom-out steps (1 / 1.25²) further out
@@ -725,10 +717,7 @@ const LEVELS = [
       R(53, 113, 42.5, 54, { r: 0, label: 'BUILDING' }), { t: 'ac', m: 'bj', x: 135.5, y: 110, th: -90 * DEG, liv: '#bf8700' },
       R(178.5, 113, 42.5, 54, { r: 0, label: 'BUILDING' })],
     // guide line: the jet's nose-wheel path, traced with the heavier business jet (1 Dec 2026)
-    lines: [{ pts: [[145.5, 67.5], [142.3, 67.5], [139.1, 67.5], [135.9, 67.5], [132.7, 67.5], [129.5, 67.5], [126.4, 67.5], [123.4, 67.4],
-      [120.4, 67.4], [117.4, 67.4], [114.4, 67.6], [111.5, 68], [108.6, 68.9], [105.8, 70.1], [103.1, 71.5], [100.8, 73.4],
-      [99.1, 75.9], [97.7, 78.5], [97, 81.5], [96.9, 84.5], [96.7, 87.5], [96.8, 90.5], [97, 93.5], [97, 96.5],
-      [97, 97.5]] }]
+    lines: [{ pts: [[145.5, 67.5], [142.4, 67.5], [139.3, 67.5], [136.3, 67.5], [133.2, 67.4], [130.1, 67.4], [127.1, 67.4], [124.1, 67.4], [121.1, 67.4], [118.1, 67.6], [115.1, 68.1], [112.2, 68.7], [109.3, 69.7], [106.5, 70.8], [104, 72.4], [101.8, 74.5], [100.3, 77.1], [99.2, 79.9], [98, 82.7], [97.1, 85.5], [96.6, 88.5], [96.6, 91.5], [97, 94.5], [97, 97.5]] }]
   },
   // Wavy Road (Lektro): push the business jet tail-first through a long winding cone route and onto its stand
   (() => {
@@ -1072,7 +1061,7 @@ function readInput() {
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 // Steering wheel (touch): turn it by dragging around the centre. Full lock at WHEEL_MAX either way.
 // It feels heavy: the wheel follows the finger with drag (at most WHEEL_RATE) and springs back slowly when released.
-const wheelEl = $('wheel'), wheelSvg = $('wheelSvg'), WHEEL_MAX = 142 * DEG,   /* 30% more sensitive twice over (240° → 185° → 142°): full lock with less turning */ WHEEL_RATE = 300 * DEG, WHEEL_RETURN = 270 * DEG;
+const wheelEl = $('wheel'), wheelSvg = $('wheelSvg'), WHEEL_MAX = 540 * DEG,   /* 10 Dec: one and a half turns to full lock (was 142°) */ WHEEL_RATE = 720 * DEG, WHEEL_RETURN = 540 * DEG;
 const wheel = { a: 0, want: 0, last: null, id: null, held: false };
 function wheelAngleAt(e) { const r = wheelEl.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); return Math.hypot(dx, dy) < r.width * .1 ? null : Math.atan2(dy, dx); }
 function setWheel(a) { wheel.a = clamp(a, -WHEEL_MAX, WHEEL_MAX); wheelSvg.style.transform = `rotate(${wheel.a / DEG}deg)`; touch.steer = wheel.a / WHEEL_MAX; }
@@ -1942,6 +1931,7 @@ const CONTROLS = [
   ['Camera', [
     ['First person view (driver\u2019s seat)', '<kbd>V</kbd> or the <b>3D</b> button', 'The <b>3D</b> button (top right)'],
     ['Rotate view (first person: look left or right)', 'Hold <kbd>Q</kbd> or <kbd>E</kbd>', 'Hold <b>⟲</b> or <b>⟳</b>'],
+    ['First person: look straight ahead again', '<kbd>Z</kbd> or click the compass', 'Tap the compass'],
     ['Reset view (north up)', '<kbd>Z</kbd> or click the compass', 'Tap the compass'],
     ['Zoom', '<kbd>+</kbd> <kbd>−</kbd>, mouse wheel or the <b>− +</b> buttons', 'The <b>− +</b> buttons (top right)']]],
   ['Game', [
@@ -1972,6 +1962,10 @@ $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
   ['10 Dec 2026', [
+    'First person: when you turn your head (Q/E or \u27f2 \u27f3) the view now stays there. Press Z or tap the compass to look straight ahead again.',
+    'Phone steering wheel is much less sensitive: one and a half turns to full lock.',
+    'Aircraft are 50% more resistant to swinging round. Yellow guide lines on Pushback Launch and Pushback Receive retraced to match.',
+    'First person, aircraft pushback: aircraft stand taller on their landing gear, so you can see under the nose to both main wheels.',
     'New: first person view. Press V or the 3D button to drive from the tractor\u2019s seat, with a rear-view mirror and the map in the corner. Hold Q or E (\u27f2 \u27f3 on phones) to look left or right. Press V or 2D to go back to the top-down view.',
     'Pushback Receive (towbar and Lektro) now starts with the camera turned 90° anticlockwise.',
     'Fixed: on iPhone, a double tap or pinch zoomed the page in with no way back out. Page zoom is now blocked; use the game’s own zoom buttons.',
@@ -3145,7 +3139,8 @@ const FP = (() => {
     const white = hex('#e9edf0'), grey = hex('#c3cbd2'), dark = hex('#3a4148'), tyre = hex('#16191c'), finCol = liv ? hex(liv) : white;
     // fuselage: a tube whose width follows the outline
     const halfW = x => { let w = 0; const P = M.fus; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) { const t = (x - a[0]) / (b[0] - a[0]); w = Math.max(w, Math.abs(a[1] + (b[1] - a[1]) * t)); } } return w; };
-    const R = M.hw, rh = 1.12, clear = 0.75 * Math.max(.8, k), zc = clear + R * rh, N = 26, SEG = 10, rings = [];
+    // pushback: raise the aircraft so the belly clears your eye line and both main wheels stay in view
+    const R = M.hw, rh = 1.12, clear = /^ac-push/.test(G.L.mode) ? eyePos()[2] + .35 : 0.75 * Math.max(.8, k), zc = clear + R * rh, N = 26, SEG = 10, rings = [];
     for (let i = 0; i <= N; i++) { const x = M.tail + (M.nose - M.tail) * i / N, w = i === N ? 0 : halfW(x) || R * .2, zt = x < M.tail + M.len * .25 ? (x - M.tail) / (M.len * .25) : 1; rings.push({ x, w, z: zc + R * .35 * (1 - zt) }); }
     for (let i = 0; i < N; i++) for (let j = 0; j < SEG; j++) {
       const a0 = j / SEG * TAU, a1 = (j + 1) / SEG * TAU, r0 = rings[i], r1 = rings[i + 1];
@@ -3317,7 +3312,7 @@ const FP = (() => {
     on: () => !!G.fp, active: () => !!G.fp && !!G.L && states.includes(G.state) && !failed,
     supported: () => init(),
     draw, mirror: null,
-    look: (dir, el) => { if (dir) look = clamp(look + dir * 110 * DEG * el, -170 * DEG, 170 * DEG); else look = approach(look, 0, 160 * DEG * el); },
+    look: (dir, el) => { if (dir) look = clamp(look + dir * 110 * DEG * el, -170 * DEG, 170 * DEG); },   // the view stays where you turned it (Z or the compass re-centres it)
     resetLook: () => { look = 0; },
     heading: () => G.tug.th + look,
     // world point -> screen point in the 3D view (null if behind the camera)
