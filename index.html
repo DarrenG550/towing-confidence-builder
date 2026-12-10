@@ -15,7 +15,8 @@
 :root{--y:#f5c518;--bg:#0f1419;--panel:rgba(14,19,24,.88);--line:rgba(255,255,255,.09);--txt:#e8edf2;--mut:#8b98a5;--ok:#3ddc84;--bad:#ff5a52;--warn:#ffb300}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+canvas#c,canvas#fp3d{position:fixed;inset:0;width:100%;height:100%;display:block}canvas#fp3d.hidden{display:none}
+#hud.fp #bZoomIn,#hud.fp #bZoomOut{display:none}#bView{font-size:12px;font-weight:800;letter-spacing:.02em}
 .hidden{display:none!important}
 #hud{position:fixed;inset:0;pointer-events:none}
 .topbar{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -231,6 +232,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
 </style>
 </head>
 <body>
+<canvas id="fp3d" class="hidden"></canvas>
 <canvas id="c"></canvas>
 <canvas id="menu3d" class="hidden"></canvas>
 <canvas id="menuFx" class="hidden"></canvas>
@@ -256,6 +258,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
     </div>
     <div class="right">
       <div class="chip time" id="hTime">0:00</div>
+      <button class="ib" id="bView" aria-label="First person view" title="First person view (V)">3D</button>
       <button class="ib" id="bZoomOut" aria-label="Zoom out">−</button>
       <button class="ib" id="bZoomIn" aria-label="Zoom in">+</button>
       <button class="ib hidden" id="bQuickRestart" aria-label="Restart level" title="Restart level">↻</button>
@@ -1046,6 +1049,7 @@ addEventListener('keydown', e => {
   if (G.state === 'play') {
     if (k === 'KeyR') restart();
     if (k === 'KeyZ') resetView();
+    if (k === 'KeyV') setFp(!G.fp);
     if (k === 'Escape' || k === 'KeyP') pause();
   } else if (G.state === 'paused' && (k === 'Escape' || k === 'KeyP')) resume();
   if (k === 'Equal' || k === 'NumpadAdd') zoom(1.2);
@@ -1053,7 +1057,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
-function resetView() { G.camRot = 0; }
+function resetView() { G.camRot = 0; if (typeof FP !== "undefined") FP.resetLook(); }
 function readInput() {
   let thr = 0, st = 0;
   if (keys.has('ArrowUp') || keys.has('KeyW') || touch.fwd) thr += 1;
@@ -1101,6 +1105,11 @@ function screenToWorld(sx, sy) {
 }
 // Index of the moving vehicle under a screen point, or -1. Generous hit area so it's easy to tap on a phone.
 function moverAt(sx, sy) {
+  if (FP.active()) {   // first person: pick the vehicle drawn nearest the tap
+    let best = -1, bd = 1e9;
+    G.movers.forEach((m, i) => { if (m.x === undefined) moverPoly(m); const q = FP.project(m.x, m.y, 1.2); if (!q) return; const r = Math.max(36, 900 / q.d), d = Math.hypot(q.x - sx, q.y - sy); if (d < r && d < bd) { bd = d; best = i; } });
+    return best;
+  }
   const w = screenToWorld(sx, sy), z = zoomNow(), tol = Math.max(1.5, 22 / z);
   let best = -1, bd = 1e9;
   G.movers.forEach((m, i) => {
@@ -1418,6 +1427,11 @@ function drawTarget(c) {
 function render() {
   const L = G.L;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (FP.active()) {
+    FP.show(true); ctx.clearRect(0, 0, cw, ch);
+    if (FP.draw(cw, ch, cw, ch, dpr)) { drawFpOverlay(); drawMinimap(); drawCompass(); return; }
+  }
+  FP.show(false);
   ctx.fillStyle = COL.grass; ctx.fillRect(0, 0, cw, ch);
   if (!L) return;
   const z = zoomNow(), cam = G.cam;
@@ -1486,9 +1500,16 @@ function toScreen(x, y, z, rot) {
   const dx = x - G.cam.x, dy = y - G.cam.y, c = Math.cos(rot), s = Math.sin(rot);
   return { x: cw / 2 + z * (dx * c + dy * s), y: ch / 2 + z * (-dx * s + dy * c) };
 }
+function drawFpOverlay() {
+  const m = FP.mirror; if (!m) return;
+  ctx.strokeStyle = 'rgba(20,24,28,.95)'; ctx.lineWidth = 5; rr(ctx, m.x - 2, m.y - 2, m.w + 4, m.h + 4, 9); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; rr(ctx, m.x - 4.5, m.y - 4.5, m.w + 9, m.h + 9, 11); ctx.stroke();
+  ctx.fillStyle = 'rgba(14,19,24,.75)'; rr(ctx, m.x + m.w / 2 - 22, m.y + m.h - 2, 44, 15, 6); ctx.fill();
+  ctx.fillStyle = '#c7d0d9'; ctx.font = '700 9.5px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('REAR', m.x + m.w / 2, m.y + m.h + 5.5);
+}
 function compassPos() { const L = G.L, mw = Math.min(140, cw * .26), mh = L.H * (mw / L.W); return { x: cw - 10 - 19, y: 58 + mh + 32, r: 19 }; }
 function drawCompass() {
-  const p = compassPos(), rot = viewRot();
+  const p = compassPos(), rot = FP.active() ? FP.heading() + Math.PI / 2 : viewRot();
   ctx.save(); ctx.translate(p.x, p.y);
   ctx.fillStyle = 'rgba(14,19,24,.85)'; ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(0, 0, p.r, 0, TAU); ctx.fill(); ctx.stroke();
@@ -1919,7 +1940,8 @@ const CONTROLS = [
     ['Brake', '<kbd>Space</kbd>', 'Let go of both pedals'],
     ['Pushback levels', 'Forward pushes the aircraft back', 'Same: <b>▲ FWD</b> pushes back']]],
   ['Camera', [
-    ['Rotate view', 'Hold <kbd>Q</kbd> or <kbd>E</kbd>', 'Hold <b>⟲</b> or <b>⟳</b>'],
+    ['First person view (driver\u2019s seat)', '<kbd>V</kbd> or the <b>3D</b> button', 'The <b>3D</b> button (top right)'],
+    ['Rotate view (first person: look left or right)', 'Hold <kbd>Q</kbd> or <kbd>E</kbd>', 'Hold <b>⟲</b> or <b>⟳</b>'],
     ['Reset view (north up)', '<kbd>Z</kbd> or click the compass', 'Tap the compass'],
     ['Zoom', '<kbd>+</kbd> <kbd>−</kbd>, mouse wheel or the <b>− +</b> buttons', 'The <b>− +</b> buttons (top right)']]],
   ['Game', [
@@ -1950,6 +1972,7 @@ $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
   ['10 Dec 2026', [
+    'New: first person view. Press V or the 3D button to drive from the tractor\u2019s seat, with a rear-view mirror and the map in the corner. Hold Q or E (\u27f2 \u27f3 on phones) to look left or right. Press V or 2D to go back to the top-down view.',
     'Pushback Receive (towbar and Lektro) now starts with the camera turned 90° anticlockwise.',
     'Fixed: on iPhone, a double tap or pinch zoomed the page in with no way back out. Page zoom is now blocked; use the game’s own zoom buttons.',
     'Fixed: in the ACU levels, hitting a wall or cone froze the game. It now ends the attempt with a message, like every other crash.',
@@ -3033,6 +3056,286 @@ void main(){
   return { show, hide, refit, isOn: () => visible, passes: () => pass, bounds };
 })();
 
+/* ---------- first person: a 3D view from the tractor's driving seat ---------- */
+// World axes: x east, y south (as on the map), z up. Everything is built from the same level data and collision
+// shapes as the top-down view, so what you can hit in 3D is exactly what you can hit on the map.
+const FP = (() => {
+  const cvs = $('fp3d'); let lastView = null, gl = null, prog = null, failed = false, sBuf = null, dBuf = null, sCount = 0, sceneKey = null, look = 0;
+  const VS = `attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform mat4 m;uniform vec3 eye;varying vec3 vc;varying float vd;
+    void main(){vec3 L=normalize(vec3(-.45,-.35,.82));float d=abs(dot(normalize(n),L));vc=c*(.5+.55*d);vd=distance(p,eye);gl_Position=m*vec4(p,1.);}`;
+  const FS = `precision mediump float;varying vec3 vc;varying float vd;uniform vec3 fog;uniform float fogD;
+    void main(){float f=clamp((vd-fogD*.35)/(fogD*.65),0.,1.);gl_FragColor=vec4(mix(vc,fog,f*.85),1.);}`;
+  const SKY = [0.62, 0.72, 0.80];
+  function init() {
+    if (gl || failed) return !!gl;
+    try { gl = cvs.getContext('webgl', { antialias: true, alpha: false }) || cvs.getContext('experimental-webgl'); } catch (e) { gl = null; }
+    if (!gl) { failed = true; return false; }
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+    prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { failed = true; gl = null; return false; }
+    sBuf = gl.createBuffer(); dBuf = gl.createBuffer();
+    cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; sceneKey = null; });
+    cvs.addEventListener('webglcontextrestored', () => { failed = false; init(); });
+    return true;
+  }
+  const hex = h => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const v = parseInt(h, 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
+
+  /* mesh builder: 9 floats per vertex (position, normal, colour) */
+  function Mesh() { this.a = []; }
+  Mesh.prototype.tri = function (A, B, C, col) {
+    const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const P of [A, B, C]) this.a.push(P[0], P[1], P[2], nx, ny, nz || 1e-6, col[0], col[1], col[2]);
+  };
+  Mesh.prototype.quad = function (A, B, C, D, col) { this.tri(A, B, C, col); this.tri(A, C, D, col); };
+  // quad with its own normal at each corner, for smooth round shapes
+  Mesh.prototype.quadN = function (V, N, col) { for (const i of [0, 1, 2, 0, 2, 3]) this.a.push(V[i][0], V[i][1], V[i][2], N[i][0], N[i][1], N[i][2], col[0], col[1], col[2]); };
+  // flat polygon (x, y) at height z
+  Mesh.prototype.poly = function (P, z, col) { for (const [i, j, k] of earcut(P)) this.tri([P[i][0], P[i][1], z], [P[j][0], P[j][1], z], [P[k][0], P[k][1], z], col); };
+  // upright prism from a ground outline
+  Mesh.prototype.prism = function (P, z0, z1, col, top) {
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; this.quad([a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1], col); }
+    this.poly(P, z1, top || col); if (z0 > 0.05) this.poly(P, z0, col);
+  };
+  Mesh.prototype.box = function (x, y, th, x0, x1, hw, z0, z1, col, top) { this.prism(xform(rectPoly(x0, x1, hw), x, y, th), z0, z1, col, top); };
+  // a flat strip along a ground line
+  Mesh.prototype.strip = function (a, b, w, z, col) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * w / 2, ny = dx / l * w / 2;
+    this.quad([a[0] + nx, a[1] + ny, z], [b[0] + nx, b[1] + ny, z], [b[0] - nx, b[1] - ny, z], [a[0] - nx, a[1] - ny, z], col);
+  };
+  Mesh.prototype.line = function (pts, w, z, col, dash) {
+    if (!dash || !dash.length) { for (let i = 0; i < pts.length - 1; i++) this.strip(pts[i], pts[i + 1], w, z, col); return; }
+    let on = true, left = dash[0], di = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      let a = pts[i]; const b = pts[i + 1]; let seg = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      while (seg > 1e-6) {
+        const s = Math.min(seg, left), t = s / seg, c = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        if (on) this.strip(a, c, w, z, col);
+        a = c; seg -= s; left -= s; if (left <= 1e-6) { on = !on; di = (di + 1) % dash.length; left = dash[di]; }
+      }
+    }
+  };
+  // ear clipping triangulation of a simple polygon
+  function earcut(P) {
+    const n = P.length; if (n < 3) return [];
+    let area = 0; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
+    const idx = [...Array(n).keys()]; if (area < 0) idx.reverse();
+    const out = [], cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    const inside = (p, a, b, c) => cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0;
+    let guard = 0;
+    while (idx.length > 3 && guard++ < 5000) {
+      let cut = false;
+      for (let i = 0; i < idx.length; i++) {
+        const ia = idx[(i + idx.length - 1) % idx.length], ib = idx[i], ic = idx[(i + 1) % idx.length], a = P[ia], b = P[ib], c = P[ic];
+        if (cross(a, b, c) <= 1e-9) continue;
+        let ok = true; for (const j of idx) if (j !== ia && j !== ib && j !== ic && inside(P[j], a, b, c)) { ok = false; break; }
+        if (!ok) continue;
+        out.push([ia, ib, ic]); idx.splice(i, 1); cut = true; break;
+      }
+      if (!cut) break;
+    }
+    if (idx.length === 3) out.push([idx[0], idx[1], idx[2]]);
+    else for (let i = 1; i < idx.length - 1; i++) out.push([idx[0], idx[i], idx[i + 1]]);   // fallback fan
+    return out;
+  }
+
+  /* aircraft, built from the model's own outline (local: +x forward from the main gear, +y right) */
+  function aircraft(m, M, X, Y, TH, liv) {
+    const k = M.len / 37.6, c = Math.cos(TH), s = Math.sin(TH), W = (x, y, z) => [X + x * c - y * s, Y + x * s + y * c, z];
+    const white = hex('#e9edf0'), grey = hex('#c3cbd2'), dark = hex('#3a4148'), tyre = hex('#16191c'), finCol = liv ? hex(liv) : white;
+    // fuselage: a tube whose width follows the outline
+    const halfW = x => { let w = 0; const P = M.fus; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) { const t = (x - a[0]) / (b[0] - a[0]); w = Math.max(w, Math.abs(a[1] + (b[1] - a[1]) * t)); } } return w; };
+    const R = M.hw, rh = 1.12, clear = 0.75 * Math.max(.8, k), zc = clear + R * rh, N = 26, SEG = 10, rings = [];
+    for (let i = 0; i <= N; i++) { const x = M.tail + (M.nose - M.tail) * i / N, w = i === N ? 0 : halfW(x) || R * .2, zt = x < M.tail + M.len * .25 ? (x - M.tail) / (M.len * .25) : 1; rings.push({ x, w, z: zc + R * .35 * (1 - zt) }); }
+    for (let i = 0; i < N; i++) for (let j = 0; j < SEG; j++) {
+      const a0 = j / SEG * TAU, a1 = (j + 1) / SEG * TAU, r0 = rings[i], r1 = rings[i + 1];
+      const P = (r, a) => W(r.x, Math.cos(a) * r.w, r.z + Math.sin(a) * r.w * rh);
+      const Nn = (r, a) => { const tip = r.w < 1e-3 ? 1 : 0, ny = Math.cos(a) * (1 - tip), nz = Math.sin(a) * (1 - tip) + tip * .2, nx = tip; return [nx * c - ny * s, nx * s + ny * c, nz]; };
+      m.quadN([P(r0, a0), P(r1, a0), P(r1, a1), P(r0, a1)], [Nn(r0, a0), Nn(r1, a0), Nn(r1, a1), Nn(r0, a1)], Math.sin((a0 + a1) / 2) > -.35 ? white : grey);
+    }
+    // cockpit windows: a dark band near the nose
+    { const x0 = M.nose - 2.4 * k, x1 = M.nose - 1.1 * k, w0 = halfW(x0), w1 = halfW(x1);
+      m.quad(W(x0, -w0 * .95, zc + w0 * .45), W(x1, -w1 * .95, zc + w1 * .55), W(x1, w1 * .95, zc + w1 * .55), W(x0, w0 * .95, zc + w0 * .45), dark); }
+    const tTail = !!M.fin, zw = zc - R * rh * .55;
+    const plate = (P, z0, z1, col) => { const Q = P.map(([x, y]) => W(x, y, 0)).map(p => [p[0], p[1]]); m.prism(Q, z0, z1, col); };
+    plate(M.wR, zw, zw + .3 * k, grey); plate(M.wL, zw, zw + .3 * k, grey);
+    // fin
+    let fx0, fx1; if (M.fin) { fx0 = Math.max(M.fin[0][0], M.fin[1][0]); fx1 = Math.min(M.fin[0][0], M.fin[1][0]); } else { fx0 = M.tail + M.len * .2; fx1 = M.tail + M.len * .015; }
+    const fh = (tTail ? .2 : .18) * M.len, ft = .3 * k, zf = zc + R * rh * .6, chord = fx0 - fx1, sweep = chord * .75;
+    const finP = [[fx0, zf], [fx1, zf], [fx1 - sweep * .25, zf + fh], [fx0 - sweep, zf + fh]];
+    for (const sd of [1, -1]) m.quad(W(finP[0][0], sd * ft / 2, finP[0][1]), W(finP[1][0], sd * ft / 2, finP[1][1]), W(finP[2][0], sd * ft / 2, finP[2][1]), W(finP[3][0], sd * ft / 2, finP[3][1]), finCol);
+    m.quad(W(finP[3][0], -ft / 2, finP[3][1]), W(finP[2][0], -ft / 2, finP[2][1]), W(finP[2][0], ft / 2, finP[2][1]), W(finP[3][0], ft / 2, finP[3][1]), finCol);
+    m.quad(W(finP[0][0], -ft / 2, finP[0][1]), W(finP[3][0], -ft / 2, finP[3][1]), W(finP[3][0], ft / 2, finP[3][1]), W(finP[0][0], ft / 2, finP[0][1]), finCol);
+    const zs = tTail ? zf + fh - .25 * k : zc + R * .2;
+    plate(M.sR, zs, zs + .22 * k, grey); plate(M.sL, zs, zs + .22 * k, grey);
+    // engines: cylinders along the length
+    for (const E of [M.eR, M.eL]) {
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of E) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const r = (y1 - y0) / 2, yc = (y0 + y1) / 2, ez = tTail ? zc + R * .35 : Math.max(r + .35 * k, zw - r * .85);
+      for (let j = 0; j < 10; j++) {
+        const a0 = j / 10 * TAU, a1 = (j + 1) / 10 * TAU, P = (x, a) => W(x, yc + Math.cos(a) * r, ez + Math.sin(a) * r);
+        m.quad(P(x0, a0), P(x1, a0), P(x1, a1), P(x0, a1), hex('#aab3bb'));
+        m.tri(W(x1, yc, ez), P(x1, a0), P(x1, a1), dark);
+      }
+    }
+    // landing gear: nose leg at the nose wheel, main legs at the main gear
+    const leg = (x, y, zTop) => { m.box(...W(x, y, 0).slice(0, 2), TH, -.12 * k, .12 * k, .1 * k, .45 * k, zTop, hex('#8c949b')); m.box(...W(x, y, 0).slice(0, 2), TH, -.45 * k, .45 * k, .22 * k, 0, .9 * k, tyre); };
+    leg(M.wb, 0, zc - R * rh); const my = Math.max(R * 1.1, 1.2 * k); leg(0, my, zw); leg(0, -my, zw);
+  }
+
+  function tug(m, T, tg) {
+    const yel = hex('#f2c21b'), blk = hex('#16191c'), wy = T.w / 2 - .25, wr = .42;
+    m.box(tg.x, tg.y, tg.th, -T.back, T.front, T.w / 2, .35, T.cradle ? .95 : 1.15, yel, hex('#a87d0c'));   // darker top so the bonnet doesn't blend with yellow lines
+    const wheel = (lx, ly, steer) => { const c = Math.cos(tg.th), s = Math.sin(tg.th); m.box(tg.x + lx * c - ly * s, tg.y + lx * s + ly * c, tg.th + steer, -wr, wr, .17, 0, wr * 2, blk); };
+    for (const sd of [1, -1]) { wheel(0, sd * wy, 0); wheel(T.L, sd * wy, tg.steer); }
+  }
+  function link(m, lk) {
+    if (lk.kind === 'ac') return aircraft(m, lk.model, lk.ax, lk.ay, lk.phi, '#f5c518');
+    if (lk.kind === 'towbar') {
+      m.strip([lk.ax, lk.ay], [lk.hx, lk.hy], .22, .55, hex('#d9a514'));
+      m.box(lk.ax, lk.ay, lk.phi, -.3, .3, .55, .15, .55, hex('#222'));
+      return;
+    }
+    const fx = lk.ax + Math.cos(lk.phi) * lk.front, fy = lk.ay + Math.sin(lk.phi) * lk.front;
+    m.strip([fx, fy], [lk.hx, lk.hy], .12, .45, hex('#2a2f35'));
+    const spec = { cart: ['#56687a', 1.0], gpu: ['#3f7d4f', 1.45], asu: ['#4a6b8f', 1.8], stairs: ['#d9dde1', 1.3] }[lk.kind] || ['#4d7ea8', 1.3];
+    m.box(lk.ax, lk.ay, lk.phi, -lk.back, lk.front, lk.w / 2, .3, spec[1], hex(spec[0]));
+    if (lk.kind === 'cart') { const bags = ['#c0392b', '#2c3e50', '#8e44ad', '#16a085']; for (let i = 0; i < 4; i++) m.box(lk.ax, lk.ay, lk.phi, -lk.back + .2 + i * (lk.back + lk.front - .4) / 4, -lk.back + .1 + (i + 1) * (lk.back + lk.front - .4) / 4, lk.w / 2 - .15, 1.0, 1.55, hex(bags[i])); }
+    if (lk.kind === 'stairs') { const n = 8; for (let i = 0; i < n; i++) m.box(lk.ax, lk.ay, lk.phi, -lk.back + 1.2 + i * .45, -lk.back + 1.2 + (i + 1) * .45, lk.w / 2 - .2, 1.3, 1.3 + (i + 1) * .3, hex('#9aa3ab')); }
+    if (lk.kind === 'asu') m.box(lk.ax, lk.ay, lk.phi, -lk.back * .6, lk.back * .1, lk.w / 2 - .25, 1.8, 2.0, hex('#e0a90c'));
+  }
+
+  /* the parts that never move, rebuilt only when the level changes */
+  function buildStatic() {
+    const L = G.L, m = new Mesh();
+    const grass = hex(COL.grass), grass2 = hex(COL.grass2), apron = hex(COL.apron), slab = hex(COL.slab);
+    const B = 1500; m.poly([[-B, -B], [L.W + B, -B], [L.W + B, L.H + B], [-B, L.H + B]], -.03, grass);
+    for (let gx = -96; gx < L.W + 96; gx += 24) for (let gy = -96; gy < L.H + 96; gy += 24) if (((gx + gy) / 24 & 1) === 0 && (gx + 24 < 0 || gy + 24 < 0 || gx > L.W || gy > L.H)) m.poly([[gx, gy], [gx + 24, gy], [gx + 24, gy + 24], [gx, gy + 24]], -.02, grass2);
+    m.poly([[-1.2, -1.2], [L.W + 1.2, -1.2], [L.W + 1.2, L.H + 1.2], [-1.2, L.H + 1.2]], -.01, hex('#4d5359'));
+    m.poly([[0, 0], [L.W, 0], [L.W, L.H], [0, L.H]], 0, apron);
+    for (let i = 0; i * 7.5 < L.W; i++) for (let j = 0; j * 7.5 < L.H; j++) if ((i + j) % 2) { const x = i * 7.5, y = j * 7.5, x1 = Math.min(L.W, x + 7.5), y1 = Math.min(L.H, y + 7.5); m.poly([[x, y], [x1, y], [x1, y1], [x, y1]], .005, slab); }
+    for (const d of L.deco || []) if (d.t === 'floor') m.poly([[d.x0, d.y0], [d.x1, d.y0], [d.x1, d.y1], [d.x0, d.y1]], .008, hex('#596067'));
+    for (const ln of L.lines || []) m.line(ln.pts, Math.max(.18, ln.w || .22), .02, hex(ln.c === 'w' ? COL.white : ln.c === 'r' ? COL.red : COL.yellow), ln.dash);
+    // target: the load's outline marked on the ground in green
+    const t = L.target, p = G.links[G.links.length - 1], green = hex('#3ddc84');
+    const outline = P => m.line([...P, P[0]], .2, .03, green);
+    if (p.kind === 'ac') {
+      const M = p.model, cs = Math.cos(t.th), sn = Math.sin(t.th);
+      outline(xform(M.fus, t.x, t.y, t.th)); for (const P of [M.wR, M.wL, M.sR, M.sL]) outline(xform(P, t.x, t.y, t.th));
+      const nx = t.x + cs * M.wb, ny = t.y + sn * M.wb;
+      m.strip([nx - sn * 2.2, ny + cs * 2.2], [nx + sn * 2.2, ny - cs * 2.2], .6, .035, hex(COL.red));
+    } else {
+      outline(xform(rectPoly(-p.back - .3, p.front + .3, p.w / 2 + .3), t.x, t.y, t.th));
+      m.poly(xform(rectPoly(-p.back - .3, p.front + .3, p.w / 2 + .3), t.x, t.y, t.th), .025, [.2, .45, .32]);
+    }
+    for (const o of L.obs) {
+      if (o.t === 'ac') { aircraft(m, MODELS[o.m], o.x, o.y, o.th, o.liv); continue; }
+      if (o.t === 'cone') {
+        const r = .38, h = .75, col = hex('#ff7a1a'), wht = hex('#f2f2f2');
+        for (let j = 0; j < 8; j++) { const a0 = j / 8 * TAU, a1 = (j + 1) / 8 * TAU; m.tri([o.x + Math.cos(a0) * r, o.y + Math.sin(a0) * r, 0], [o.x + Math.cos(a1) * r, o.y + Math.sin(a1) * r, 0], [o.x, o.y, h], j % 2 ? col : col); }
+        m.box(o.x, o.y, 0, -.22, .22, .22, .4, .48, wht); continue;
+      }
+      const P = xform(rectPoly(-o.w / 2, o.w / 2, o.h / 2), o.x, o.y, o.r || 0);
+      if (o.t === 'bld') m.prism(P, 0, 9, hex('#4a5663'), hex('#323c47'));
+      else if (o.t === 'wall') { m.prism(P, 0, 1.1, hex('#b3aea4')); m.prism(xform(rectPoly(-o.w / 2 - .01, o.w / 2 + .01, o.h / 2 + .01), o.x, o.y, o.r || 0), .7, .85, hex(COL.red)); }
+      else m.prism(P, 0, 1.7, hex(o.color || '#4d7ea8'));
+    }
+    return new Float32Array(m.a);
+  }
+  function buildDynamic() {
+    const m = new Mesh();
+    for (const lk of G.links) link(m, lk);
+    tug(m, G.T, G.tug);
+    for (const mv of G.movers) { if (mv.x === undefined) moverPoly(mv); m.box(mv.x, mv.y, mv.th, -mv.w / 2, mv.w / 2, mv.h / 2, .3, 2.2, hex('#c8412f')); m.box(mv.x, mv.y, mv.th, -.25, .25, .25, 2.2, 2.45, (Math.floor(performance.now() / 300) % 2) ? hex('#ffb300') : hex('#7a5600')); }
+    return new Float32Array(m.a);
+  }
+
+  /* matrices */
+  function camMat(eye, yaw, pitch, fovY, aspect, flipX) {
+    const cp = Math.cos(pitch), f = [Math.cos(yaw) * cp, Math.sin(yaw) * cp, Math.sin(pitch)];
+    const r = [-Math.sin(yaw), Math.cos(yaw), 0];                               // the driver's right (y is south on the map)
+    const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+    const ux = -u[0], uy = -u[1], uz = -u[2];                                  // keep "up" pointing up
+    const t = 1 / Math.tan(fovY / 2), near = .25, far = 1400, A = (far + near) / (near - far), Bv = 2 * far * near / (near - far), sx = (flipX ? -1 : 1) * t / aspect;
+    const d = v => v[0] * eye[0] + v[1] * eye[1] + v[2] * eye[2];
+    const U = [ux, uy, uz];
+    // column-major: clip = P * V
+    return new Float32Array([
+      sx * r[0], t * U[0], -A * f[0], f[0],
+      sx * r[1], t * U[1], -A * f[1], f[1],
+      sx * r[2], t * U[2], -A * f[2], f[2],
+      -sx * d(r), -t * d(U), A * d(f) + Bv, -d(f)
+    ]);
+  }
+  function eyePos() {
+    const T = G.T, tg = G.tug, c = Math.cos(tg.th), s = Math.sin(tg.th);
+    // sit far enough back to see the front of your own tractor
+    const side = T.cab === 'side', lx = side ? (T.front - T.back) / 2 - .3 : T.front - Math.min(2.4, (T.back + T.front) * .45), ly = side ? -(T.w / 2 - .55) : 0, z = T.cradle ? 1.85 : 2.05;
+    return [tg.x + lx * c - ly * s, tg.y + lx * s + ly * c, z];
+  }
+  function draw(vw, vh, cssW, cssH, dprv) {
+    if (!init()) return false;
+    if (cvs.width !== Math.round(cssW * dprv) || cvs.height !== Math.round(cssH * dprv)) { cvs.width = Math.round(cssW * dprv); cvs.height = Math.round(cssH * dprv); }
+    const key = G.L; if (sceneKey !== key) { const a = buildStatic(); gl.bindBuffer(gl.ARRAY_BUFFER, sBuf); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); sCount = a.length / 9; sceneKey = key; }
+    const dyn = buildDynamic(); gl.bindBuffer(gl.ARRAY_BUFFER, dBuf); gl.bufferData(gl.ARRAY_BUFFER, dyn, gl.DYNAMIC_DRAW);
+    gl.useProgram(prog); gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    const ap = gl.getAttribLocation(prog, 'p'), an = gl.getAttribLocation(prog, 'n'), ac = gl.getAttribLocation(prog, 'c');
+    const um = gl.getUniformLocation(prog, 'm'), ue = gl.getUniformLocation(prog, 'eye');
+    gl.uniform3fv(gl.getUniformLocation(prog, 'fog'), SKY); gl.uniform1f(gl.getUniformLocation(prog, 'fogD'), 600);
+    const bindDraw = (buf, n) => { if (!n) return; gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(ap); gl.enableVertexAttribArray(an); gl.enableVertexAttribArray(ac);
+      gl.vertexAttribPointer(ap, 3, gl.FLOAT, false, 36, 0); gl.vertexAttribPointer(an, 3, gl.FLOAT, false, 36, 12); gl.vertexAttribPointer(ac, 3, gl.FLOAT, false, 36, 24); gl.drawArrays(gl.TRIANGLES, 0, n); };
+    const pass = (x, y, w, h, mat, eye) => {
+      gl.viewport(x, y, w, h); gl.scissor(x, y, w, h); gl.enable(gl.SCISSOR_TEST);
+      gl.clearColor(SKY[0], SKY[1], SKY[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniformMatrix4fv(um, false, mat); gl.uniform3fv(ue, eye); bindDraw(sBuf, sCount); bindDraw(dBuf, dyn.length / 9);
+    };
+    const eye = eyePos(), yaw = G.tug.th + look, W = cvs.width, H = cvs.height, aspect = W / H;
+    // portrait phones: keep about 60° of view side to side, so you can still see what's beside you
+    const fov = aspect < 1 ? Math.min(95 * DEG, 2 * Math.atan(Math.tan(30 * DEG) / aspect)) : 60 * DEG, pitch = (aspect < 1 ? 0 : -3) * DEG;
+    const mainMat = camMat(eye, yaw, pitch, fov, aspect); lastView = { m: mainMat, w: cssW, h: cssH };
+    pass(0, 0, W, H, mainMat, eye);
+    // rear-view mirror (mirrored left to right, like a real one)
+    const mr = mirrorRect(cssW, cssH); FP.mirror = mr;
+    if (mr) { const e2 = [eye[0], eye[1], eye[2] + .3], x = Math.round(mr.x * dprv), y = Math.round((cssH - mr.y - mr.h) * dprv), w = Math.round(mr.w * dprv), h = Math.round(mr.h * dprv);
+      pass(x, y, w, h, camMat(e2, G.tug.th + Math.PI, -5 * DEG, 30 * DEG, w / h, true), e2); }
+    gl.disable(gl.SCISSOR_TEST);
+    return true;
+  }
+  // where the mirror fits: between the left panel and the map, or else just below them
+  function mirrorRect(cssW, cssH) {
+    const lc = $('leftcol').getBoundingClientRect(), right = $('hud').querySelector('.right').getBoundingClientRect();
+    const mapW = Math.min(140, cssW * .26), mapH = G.L.H * (mapW / G.L.W), mapL = cssW - mapW - 14;
+    const gapL = lc.right + 10, gapR = Math.min(mapL, right.left) - 10;
+    let w = Math.min(300, gapR - gapL);
+    if (w >= 200) { const h = Math.round(w * .27); return { x: Math.round((gapL + gapR - w) / 2), y: 12, w: Math.round(w), h }; }
+    const top = Math.max(lc.bottom, 58 + mapH + 50) + 8; w = Math.min(300, cssW - 24); const h = Math.round(w * .27);
+    if (top + h > cssH * .6) return null;
+    return { x: Math.round((cssW - w) / 2), y: Math.round(top), w: Math.round(w), h };
+  }
+  const states = ['play', 'paused', 'result'];
+  return {
+    on: () => !!G.fp, active: () => !!G.fp && !!G.L && states.includes(G.state) && !failed,
+    supported: () => init(),
+    draw, mirror: null,
+    look: (dir, el) => { if (dir) look = clamp(look + dir * 110 * DEG * el, -170 * DEG, 170 * DEG); else look = approach(look, 0, 160 * DEG * el); },
+    resetLook: () => { look = 0; },
+    heading: () => G.tug.th + look,
+    // world point -> screen point in the 3D view (null if behind the camera)
+    project: (x, y, z) => { if (!lastView) return null; const m = lastView.m, X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Wc = m[3] * x + m[7] * y + m[11] * z + m[15];
+      if (Wc < .3) return null; return { x: (X / Wc * .5 + .5) * lastView.w, y: (.5 - Y / Wc * .5) * lastView.h, d: Wc }; },
+    show: on => cvs.classList.toggle('hidden', !on),
+    rebuild: () => { sceneKey = null; }
+  };
+})();
+
+// First person on/off (remembered between visits)
+function setFp(on) {
+  G.fp = !!on && FP.supported(); try { localStorage.setItem('tcb_fp', G.fp ? '1' : '0'); } catch (e) {}
+  const b = $('bView'); b.textContent = G.fp ? '2D' : '3D'; b.title = G.fp ? 'Top-down view (V)' : 'First person view (V)'; b.setAttribute('aria-label', b.title);
+  $('hud').classList.toggle('fp', G.fp); FP.resetLook(); if (!G.fp) FP.show(false);
+}
+$('bView').onclick = () => setFp(!G.fp);
+try { if (localStorage.getItem('tcb_fp') === '1') setFp(true); } catch (e) {}
 /* ---------- loop ---------- */
 let last = performance.now(), acc = 0; const DT = 1 / 120, ROT_SPEED = 100 * DEG;
 function frame(now) {
@@ -3040,7 +3343,7 @@ function frame(now) {
   wheelTick(el);
   if (G.state === 'play') {
     const rd = ((keys.has('KeyE') || touch.rotR) ? 1 : 0) - ((keys.has('KeyQ') || touch.rotL) ? 1 : 0);
-    if (rd) G.camRot = wrap(G.camRot + rd * ROT_SPEED * el);
+    if (FP.active()) FP.look(rd, el); else if (rd) G.camRot = wrap(G.camRot + rd * ROT_SPEED * el);
     acc += el; while (acc >= DT && G.state === 'play') { step(DT); acc -= DT; }
     if (G.state === 'play' || G.state === 'result') hud();
   }
