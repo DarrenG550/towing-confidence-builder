@@ -320,7 +320,7 @@ input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:aut
     <div class="mtag">Ramp towing simulator · prototype</div>
   </div>
   <div class="mbottom">
-    <div class="mbtns"><button class="btn mbig" id="bPlay">Play</button><button class="btn g mbig" id="bMenuEditor">Level Creator</button><button class="btn g mbig" id="bMenuBoard">Leaderboard</button><button class="btn g mbig" id="bMenuControls">Controls</button><button class="btn g mbig" id="bMenuLog">Change Log</button></div>
+    <div class="mbtns"><button class="btn mbig" id="bPlay">Play</button><button class="btn g mbig" id="bMenuEditor">Level Creator</button><button class="btn g mbig" id="bMenuBoard">Leaderboard</button><button class="btn g mbig" id="bMenuControls">Controls</button></div>
     <div class="mdisc">This is a work of fiction. Any resemblance to actual persons, living or dead, organisations or events is purely coincidental.</div>
   </div>
 </div>
@@ -2053,7 +2053,7 @@ function logScreen() {
   $('logBody').innerHTML = CHANGELOG.map(([d, items]) => `<div class="logv"><div class="ld">${esc(d)}</div><ul>${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
   $('logBody').scrollTop = 0;
 }
-$('bMenuLog').onclick = logScreen; $('logBack').onclick = goMainMenu;
+($('bMenuLog') || {}).onclick = logScreen; $('logBack').onclick = goMainMenu;
 $('bBackMenu').onclick = goMainMenu; $('bPauseMenu').onclick = goMainMenu;
 $('bUnlock').onclick = () => { save.all = true; persist(); levelsScreen(); };
 $('bEditor').onclick = () => openEditor(null);
