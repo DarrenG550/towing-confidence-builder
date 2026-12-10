@@ -174,6 +174,7 @@ h3{margin:18px 0 4px;font-size:12px;color:var(--y);text-transform:uppercase;lett
 .litem .md{font-size:11px;color:var(--mut);white-space:nowrap}
 .rowf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
 #mImport{width:100%;min-height:64px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+button,a{touch-action:manipulation}
 input,textarea,select{user-select:text;-webkit-user-select:text;touch-action:auto}
 .lvtop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;padding-bottom:2px}
@@ -1949,6 +1950,7 @@ $('bMenuControls').onclick = controlsScreen; $('ctlBack').onclick = goMainMenu;
 /* ---------- change log (newest first; add a new entry at the top for each update) ---------- */
 const CHANGELOG = [
   ['10 Dec 2026', [
+    'Fixed: on iPhone, a double tap or pinch zoomed the page in with no way back out. Page zoom is now blocked; use the game’s own zoom buttons.',
     'Fixed: in the ACU levels, hitting a wall or cone froze the game. It now ends the attempt with a message, like every other crash.',
     'Aircraft tug wheels turn much further at full lock: towbar tug 45° (was 26°), heavy pushback tug 40° (was 20°), Lektro 35° when towing (was 18°) and 50° when pushing back (was 35°).']],
   ['7 Dec 2026', [
@@ -3059,6 +3061,24 @@ buildLevel(LEVELS.find(L => L.id === 'hangar-exit') || LEVELS[0]); G.zoomMul = .
 MenuScene.show();
 G.menuScene = MenuScene; G.starsSvg = (n, h) => starsSvg(n, h); G.step = step; G.build = i => buildLevel(LEVELS[i]); G.start = i => startPlay(LEVELS[i], { kind: 'builtin', i }); G.ED = ED; G.openEditor = openEditor; G.compile = compileLevel; G.validate = validate; G.defFromBuiltin = defFromBuiltin; G.LEVELS = LEVELS; G.bodies = bodies; G.collide = collide;
 requestAnimationFrame(frame);
+})();
+</script>
+<script>
+// iPhone Safari ignores user-scalable=no, so a quick double tap or a pinch zoomed the page in with no way back out.
+// Block both here. A fast second tap on a button still counts as a click.
+(() => {
+  let last = 0;
+  document.addEventListener('touchend', e => {
+    const now = Date.now(), el = e.target;
+    if (now - last < 350 && !(el.closest && el.closest('input,textarea,select'))) {
+      e.preventDefault();
+      const b = el.closest && el.closest('button,a,[onclick],.lv,.tile');
+      if (b && typeof b.click === 'function') b.click();
+    }
+    last = now;
+  }, { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 })();
 </script>
 </body>
